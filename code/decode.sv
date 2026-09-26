@@ -56,9 +56,9 @@ module decode #(
         // Logic hole 2 (LH2): Determine the assignment of source register operands
         //               rs1_o and rs2_o.
         // Source register rs1 for R-type, I-type, S-type, B-type instructions.
-        rs1_o = /* LH2???? */
+        rs1_o = insn_i[19:15];
         // Source registter rs2 for R-type, S-type, B-type instructions.
-        rs2_o = /* LH2???? */
+        rs2_o = insn_i[24:20];
 
         // FUNCT7 for R-type and I-type shift (slli, srli, srai) instructions.
         funct7_o = `FUNCT7;
