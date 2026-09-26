@@ -58,10 +58,28 @@ assign immsel_o = !(opcode_i == `R_TYPE);
 logic is_jump;
 assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 /* LH4??? */
+	assign regwren_o = (opcode_i == `R_TYPE) || (opcode_i == `I_TYPE)
+		(opcode_i == `I_TYPE_L) || (opcode_i == `I_TYPE_JALR)
+		(opcode_i == `J_TYPE) || (opcode_i == `U_TYPE_LUI)
+		(opcode_i == `U_TYPE_AUIPC) ;
 
+	assign pcsel_o = is_jump;
+	assign rs1sel_0 = (opcode_i == `U_TYPE_AUIPC);
+	assign rs2sel_0 = 	imsel_o;
+	
   always_comb begin
     case (opcode_i)
       /* LH4??? */
+		`R_TYPE, `I_TYPE: begin
+			wbsel_o = `WB_ALU;
+			case(funct3_i)
+				`F3_ADD_SUB: begin
+					if ((opcode_i == `R_TYPE) && funct7_i[5])
+						alusel_o = `ALU_SUB;
+					else
+						alusel_0 = `ALU_ADD:
+			end
+						
       default: begin
         wbsel_o = `WB_ALU;
         alusel_o = `ALU_NOP;
