@@ -53,7 +53,7 @@ module rv_core #(
         .rst(reset),
         .next_pc_i(f_pc),
         .pc_en_i(1'b1),
-      .jump_branch_i(jump_branch),  // filling logic hole 1 with jump_branch
+        .jump_branch_i(jump_branch),  // filling logic hole 1 with jump_branch
         .pc_o(pc),
         .insn_o()
     );
