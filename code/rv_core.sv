@@ -28,9 +28,10 @@ module rv_core #(
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
-    logic jump_branch;  // jump_branch used in stall_fluch_logic but doesnt seem to be declared.
-    // assuming jump_branch signal comes from execute stage or needs to be determined using
-    // signals from execute stage
+    logic jump_branch;  // jump_branch used in stall_fluch_logic but doesnt seem
+                        // to be declared. - Anique
+    // assuming jump_branch signal comes from execute stage or needs to be
+    // determined using signals from execute stage - Anique
 
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
