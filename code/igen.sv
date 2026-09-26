@@ -55,7 +55,7 @@ module igen #(
       //end
       `J_TYPE: begin
       /* LH3??? */
-          imm_o = {{insn_i[31]}}, insn_i[31], insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0};
+          imm_o = {{11{insn_i[31]}}, insn_i[31], insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0};
       end
       /* LH3??? */
     endcase
