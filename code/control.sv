@@ -79,7 +79,43 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 					else
 						alusel_0 = `ALU_ADD:
 			end
-						
+			`F3_SLL: alusel_o = `ALU_SLL;	
+			`F3_SLT: alusel_o = `ALU_SLT;
+			`F3_SLTU: alusel_o = `ALU_SLTU;
+			`F3_XOR: alusel_o = `ALU_XOR;
+			`F3_SR: begin
+				if( funct7_i[5])
+					alusel_o = `ALU_SRA;
+				else
+					`F3_OR: alusel_o = `ALU_OR;
+					`F3_AND: alusel_O = `ALU_AND;
+					default: alusel_o = `ALU_NOP;
+				endcase
+			end
+`I_TYPE_L, `S_TYPE: begin
+	wbsel_o = ( opcode_i == `I_TYPE_L) ? `WB_MEM: `WB_ALU;
+	alusel_o = `ALU_ADD;
+end
+
+`B_TYPE: begin
+	wbsel_o = `WB_ALU;
+	alusel_o = `ALU_NOP;
+end
+
+`J_TYPE, `I_TYPE_JALR: begin
+	wbsel_o = `WB_PC4;
+	alusel_o = `ALU_ADD;
+end
+
+	`U_TYPE_LUI: begin
+	wbsel_o = `WB_ALU;
+	alusel_o = `ALU_COPY_B;
+end
+	`U_TYPE_AUIPC: begin
+	wbsel_o = `WB_ALU;
+	alusel_o = `ALU_ADD;
+end				
+			
       default: begin
         wbsel_o = `WB_ALU;
         alusel_o = `ALU_NOP;
