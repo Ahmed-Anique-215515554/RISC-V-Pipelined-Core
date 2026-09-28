@@ -75,7 +75,7 @@ module control #(
 
                 case (funct3_i)
 
-                    `F3_ADD_SUB: begin
+                    `F3_ADD: begin
                         if ((opcode_i == `R_TYPE) && funct7_i[5])
                             alusel_o = `ALU_SUB;
                         else
@@ -94,7 +94,7 @@ module control #(
                     `F3_XOR:
                         alusel_o = `ALU_XOR;
 
-                    `F3_SR: begin
+                    `F3_SRA: begin
                         if (funct7_i[5])
                             alusel_o = `ALU_SRA;
                         else
