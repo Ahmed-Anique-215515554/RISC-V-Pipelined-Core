@@ -58,14 +58,17 @@ assign immsel_o = !(opcode_i == `R_TYPE);
 logic is_jump;
 assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 /* LH4??? */
-	assign regwren_o = (opcode_i == `R_TYPE) || (opcode_i == `I_TYPE)
-		(opcode_i == `I_TYPE_L) || (opcode_i == `I_TYPE_JALR)
-		(opcode_i == `J_TYPE) || (opcode_i == `U_TYPE_LUI)
-		(opcode_i == `U_TYPE_AUIPC) ;
+	assign regwren_o = (opcode_i == `R_TYPE)      || 
+                   (opcode_i == `I_TYPE)      ||
+                   (opcode_i == `I_TYPE_L)    || 
+                   (opcode_i == `I_TYPE_JALR) ||
+                   (opcode_i == `J_TYPE)      || 
+                   (opcode_i == `U_TYPE_LUI)  ||
+                   (opcode_i == `U_TYPE_AUIPC);
 
 	assign pcsel_o = is_jump;
-	assign rs1sel_0 = (opcode_i == `U_TYPE_AUIPC);
-	assign rs2sel_0 = 	imsel_o;
+	assign rs1sel_o = (opcode_i == `U_TYPE_AUIPC);
+	assign rs2sel_o = 	immsel_o;
 	
   always_comb begin
     case (opcode_i)
@@ -77,7 +80,7 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 					if ((opcode_i == `R_TYPE) && funct7_i[5])
 						alusel_o = `ALU_SUB;
 					else
-						alusel_0 = `ALU_ADD:
+						alusel_o = `ALU_ADD;
 			end
 			`F3_SLL: alusel_o = `ALU_SLL;	
 			`F3_SLT: alusel_o = `ALU_SLT;
@@ -87,8 +90,10 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 				if( funct7_i[5])
 					alusel_o = `ALU_SRA;
 				else
+					alusel_o = `ALU_SRL;
+			end
 					`F3_OR: alusel_o = `ALU_OR;
-					`F3_AND: alusel_O = `ALU_AND;
+					`F3_AND: alusel_o = `ALU_AND;
 					default: alusel_o = `ALU_NOP;
 				endcase
 			end
