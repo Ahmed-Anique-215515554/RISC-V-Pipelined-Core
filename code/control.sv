@@ -56,8 +56,8 @@ module control #(
                             alusel_o = `ALU_SUB;
                         else
                             alusel_o = `ALU_ADD;
-                    end // <-- Fixed: Added missing end here
-
+                    end 
+                    `F3_SLLI: alusel_o = `ALU_SLL:
                     `F3_SLL:  alusel_o = `ALU_SLL;    
                     `F3_SLT:  alusel_o = `ALU_SLT;
                     `F3_SLTU: alusel_o = `ALU_SLTU;
