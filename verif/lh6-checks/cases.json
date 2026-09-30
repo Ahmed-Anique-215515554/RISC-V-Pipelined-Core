@@ -1,0 +1,177 @@
+[
+  {
+    "name": "beq_0",
+    "path": "programs/beq_0.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "beq_1",
+    "path": "programs/beq_1.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "beq_2",
+    "path": "programs/beq_2.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "beq_3",
+    "path": "programs/beq_3.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "beq_4",
+    "path": "programs/beq_4.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bne_0",
+    "path": "programs/bne_0.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bne_1",
+    "path": "programs/bne_1.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bne_2",
+    "path": "programs/bne_2.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bne_3",
+    "path": "programs/bne_3.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bne_4",
+    "path": "programs/bne_4.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "blt_0",
+    "path": "programs/blt_0.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "blt_1",
+    "path": "programs/blt_1.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "blt_2",
+    "path": "programs/blt_2.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "blt_3",
+    "path": "programs/blt_3.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "blt_4",
+    "path": "programs/blt_4.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bge_0",
+    "path": "programs/bge_0.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bge_1",
+    "path": "programs/bge_1.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bge_2",
+    "path": "programs/bge_2.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bge_3",
+    "path": "programs/bge_3.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bge_4",
+    "path": "programs/bge_4.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bltu_0",
+    "path": "programs/bltu_0.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bltu_1",
+    "path": "programs/bltu_1.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bltu_2",
+    "path": "programs/bltu_2.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bltu_3",
+    "path": "programs/bltu_3.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bltu_4",
+    "path": "programs/bltu_4.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bgeu_0",
+    "path": "programs/bgeu_0.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bgeu_1",
+    "path": "programs/bgeu_1.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bgeu_2",
+    "path": "programs/bgeu_2.x",
+    "expected": "00000001"
+  },
+  {
+    "name": "bgeu_3",
+    "path": "programs/bgeu_3.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "bgeu_4",
+    "path": "programs/bgeu_4.x",
+    "expected": "00000000"
+  },
+  {
+    "name": "srai",
+    "path": "programs/srai.x",
+    "expected": "fffffffc"
+  },
+  {
+    "name": "srli",
+    "path": "programs/srli.x",
+    "expected": "7ffffffc"
+  },
+  {
+    "name": "store_load",
+    "path": "programs/store_load.x",
+    "expected": "12345678"
+  },
+  {
+    "name": "jal",
+    "path": "programs/jal.x",
+    "expected": "01000004"
+  },
+  {
+    "name": "jalr",
+    "path": "programs/jalr.x",
+    "expected": "0100000c"
+  }
+]
