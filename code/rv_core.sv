@@ -33,7 +33,8 @@ module rv_core #(
     // assuming jump_branch signal comes from execute stage or needs to be
     // determined using signals from execute stage - Anique
 assign jump_branch = e_brtaken;
-  assign f_pc = (d_opcode == `I_TYPE_JALR) ? ((r_rs1data + d_imm) & ~32'h1) : ( d_pc + d_imm);
+  assign f_pc = !jump_branch ? d_pc :
+      ((d_opcode == `I_TYPE_JALR) ? ((r_rs1data + d_imm) & ~32'h1) : (d_pc + d_imm));
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
@@ -152,8 +153,8 @@ assign jump_branch = e_brtaken;
     //                     alu_A, mux_B, alu_B
 
   assign alu_A = (c_rs1sel) ? d_pc : r_rs1data; /* LH5??? */
-  assign mux_B = (c_rs2sel) ? d_imm : r_rs2data; /* LH5??? */
-    assign alu_B = mux_B; /* LH5??? */
+  assign mux_B = r_rs2data; // Preserve rs2 for stores.
+    assign alu_B = c_rs2sel ? d_imm : mux_B;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
     // Execute instantiation

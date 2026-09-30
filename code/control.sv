@@ -51,7 +51,7 @@ assign pcsel_o = is_jump;
 
 assign rs1sel_o = (opcode_i == `U_TYPE_AUIPC);
 
-assign rs2sel_o = immsel_o;
+assign rs2sel_o = immsel_o && (opcode_i != `B_TYPE);
  
 always_comb begin 
     case (opcode_i) 
@@ -82,7 +82,7 @@ always_comb begin
                     alusel_o = `ALU_XOR;
 
                 `F3_SRIGHT: begin
-                    if ((opcode_i == `R_TYPE) && (funct7_i == `F7_SRA))
+                    if (funct7_i == `F7_SRA)
                         alusel_o = `ALU_SRA;
                     else
                         alusel_o = `ALU_SRL;
