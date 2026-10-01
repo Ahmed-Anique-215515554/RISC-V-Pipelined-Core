@@ -28,13 +28,14 @@ module rv_core #(
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
-    logic jump_branch;  // jump_branch used in stall_fluch_logic but doesnt seem
-                        // to be declared. - Anique
+    logic jump_branch; // jump_branch used in stall_flush_logic but isn't
+    //                    declared. - Anique
     // assuming jump_branch signal comes from execute stage or needs to be
-    // determined using signals from execute stage - Anique
-assign jump_branch = e_brtaken;
-  assign f_pc = !jump_branch ? d_pc :
-      ((d_opcode == `I_TYPE_JALR) ? ((r_rs1data + d_imm) & ~32'h1) : (d_pc + d_imm));
+    // determined using signals from opcodes/execute stage. - Anique
+    //assign jump_branch = c_pcsel | e_brtaken; doesnt work - Anique
+    assign f_pc = jump_branch ? e_res : pc;
+    assign jump_branch = (d_opcode == `J_TYPE) || (d_opcode == `I_TYPE_JALR) || ((d_opcode == `B_TYPE) && e_brtaken);
+
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
@@ -55,7 +56,7 @@ assign jump_branch = e_brtaken;
         .rst(reset),
         .next_pc_i(f_pc),
         .pc_en_i(1'b1),
-        .jump_branch_i(jump_branch),  // filling logic hole 1 with jump_branch
+        .jump_branch_i(jump_branch), // filling logic hole 1 with jump_branch
         .pc_o(pc),
         .insn_o()
     );
@@ -152,8 +153,8 @@ assign jump_branch = e_brtaken;
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
 
-  assign alu_A = (c_rs1sel) ? d_pc : r_rs1data; /* LH5??? */
-  assign mux_B = r_rs2data; // Preserve rs2 for stores.
+    assign alu_A = c_rs1sel ? d_pc : r_rs1data;
+    assign mux_B = r_rs2data;
     assign alu_B = c_rs2sel ? d_imm : mux_B;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
@@ -165,6 +166,8 @@ assign jump_branch = e_brtaken;
       .pc_i(d_pc),
       .rs1_i(alu_A),
       .rs2_i(alu_B),
+      .br_rs1_i(r_rs1data), // added for branches
+      .br_rs2_i(r_rs2data), //
       .funct3_i(d_funct3),
       .funct7_i(d_funct7),
       .opcode_i(d_opcode),
