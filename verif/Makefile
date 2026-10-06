@@ -37,10 +37,7 @@ LINE_COUNT := $(strip $(shell [ -f "$(FULL_PATH)" ] && grep -c '[^[:space:]]' "$
 DESIGN_SRCS := $(wildcard $(DESIGN_DIR)/*.sv)
 
 # Automatically inspect hut.sv for signals before compiling
-HAS_STALL := $(shell grep -E -q '\bstall\b'  path/to/hut.sv && echo "-DHAS_STALL_SIGNAL")
-HAS_FLUSH := $(shell grep -E -q '\bflush\b'  path/to/hut.sv && echo "-DHAS_FLUSH_SIGNAL")
 
-EXTRA_FLAGS += $(HAS_FLUSH) $(HAS_STALL)
 
 .PHONY: all clean help run run-all sim sim-all $(SIM_DIR)
 
