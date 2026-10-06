@@ -114,6 +114,8 @@ module main_memory #(
             end
             else begin
                 data_o = main_memory[address];
+
+
             end
         end
     end
@@ -122,7 +124,8 @@ module main_memory #(
     // +: is an "Index Part-Select"; [starting_bit +: width_select]
     always_ff @(posedge clk) begin
         if (memwren_i) begin
-            // Manually checking each byte lane
+
+
             for (int i = 0; i < (DWIDTH/8); i++) begin
                 // This cycles through each byte of the memory block
                 // and checks if the byte is enabled (from the controller)

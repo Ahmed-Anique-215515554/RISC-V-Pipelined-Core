@@ -25,36 +25,41 @@ module igen #(
 
   // Logic hole 3: Complete the immediate value generator
   always_comb begin
-    // replace with constants - Anique
     case (opcode_i)
-      `I_TYPE_L: begin
-        imm_o = {{20{insn_i[31]}}, insn_i[31:20]};
-      end
-      `I_TYPE_JALR: begin
-        imm_o = {{20{insn_i[31]}}, insn_i[31:20]};
-      end
-      `I_TYPE: begin
-        imm_o = {{20{insn_i[31]}}, insn_i[31:20]};
-      end
-      `S_TYPE: begin
-        imm_o = {{20{insn_i[31]}}, insn_i[31:25], insn_i[11:7]};
-      end
-      `B_TYPE: begin
-        imm_o = {{20{insn_i[31]}}, insn_i[7], insn_i[30:25], insn_i[11:8], 1'b0};
-      end
-      `U_TYPE_LUI, `U_TYPE_AUIPC: begin
-        imm_o = {insn_i[31:12], 12'b0};
-      end
-      //`U_TYPE_AUIPC: begin
-      /* LH3??? */  // duplicate? - Anique
-      //end
-      `J_TYPE: begin
-        imm_o = {{12{insn_i[31]}}, insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0};
-      end
-      default: begin
-        imm_o = 32'b0;
-      end
+
+        `I_TYPE_L: begin
+            imm_o = {{20{insn_i[31]}}, `ITYPE_IMM};
+        end
+
+        `I_TYPE_JALR: begin
+            imm_o = {{20{insn_i[31]}}, `ITYPE_IMM};
+        end
+
+        `I_TYPE: begin
+            imm_o = {{20{insn_i[31]}}, `ITYPE_IMM};
+        end
+
+        `S_TYPE: begin
+            imm_o = {{20{insn_i[31]}}, `STYPE_IMM};
+        end
+
+        `B_TYPE: begin
+            imm_o = {{19{insn_i[31]}}, `BTYPE_IMM, 1'b0};
+        end
+
+        `U_TYPE_LUI, `U_TYPE_AUIPC: begin
+            imm_o = `UTYPE_IMM;
+        end
+
+        `J_TYPE: begin
+            imm_o = {{11{insn_i[31]}}, `JTYPE_IMM, 1'b0};
+        end
+
+        default: begin
+            imm_o = 32'd0;
+        end
+
     endcase
-  end
+end
 
 endmodule : igen

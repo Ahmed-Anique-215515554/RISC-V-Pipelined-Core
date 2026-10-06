@@ -51,8 +51,8 @@
         // Writing back to the register file,
         // the rd_i != 0 prevents writing over the x0 register
         else if (regwren_i && rd_i != 0) begin
-            x[rd_i] <= datawb_i;
-        end
+    x[rd_i] <= datawb_i;
+end
     end
 
     // Combinational procedural block for reading from the register file

@@ -14,16 +14,16 @@ module fetch #(
 	// inputs
 	input logic clk,
 	input logic rst,
-    input logic [AWIDTH - 1:0] next_pc_i,
-    input logic pc_en_i,
-    input logic jump_branch_i,
-	// outputs	
+  input logic [AWIDTH - 1:0] next_pc_i,
+  input logic pc_en_i,
+  input logic jump_branch_i,
+	// outputs
 	output logic [AWIDTH - 1:0] pc_o,
-    output logic [DWIDTH - 1:0] insn_o
+  output logic [DWIDTH - 1:0] insn_o
 );
 
     logic [AWIDTH - 1:0] pc = BASEADDR;
-    assign pc_o = (rst) ? '0 : pc;
+    assign pc_o = pc;
 
     always_ff @(posedge clk) begin
         if (rst) begin

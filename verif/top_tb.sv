@@ -24,14 +24,14 @@ module top_tb;
       .AWIDTH(AWIDTH),
       .DWIDTH(DWIDTH)
    ) hut (
-      .clk(clk),
-      .reset(rst),
-      .busy()
-   );
+    .clk(clk),
+    .reset(rst),
+    .busy()
+);
 
-   
+
    reg is_program = 0;
-      
+
    logic [DWIDTH-1:0] first_test_register, second_test_register;
 
    assign first_test_register  = hut.register_file1.x[1];
@@ -46,13 +46,16 @@ module top_tb;
       // --- ECALL TRIGGER & DELAY ---
       if (hut.f_insn == 32'h00000073) begin
          ecall_delay_cnt <= PIPELINE_CYCLES;
-      end 
+      end
       else if (ecall_delay_cnt > 1) begin
          ecall_delay_cnt <= ecall_delay_cnt - 1;
-      end 
+      end
       else if (ecall_delay_cnt == 1) begin
          ecall_delay_cnt <= 0;
          $display("========== Simulation Completed! ==========");
+
+
+
          if (first_test_register == 1) begin
             $display("Test Passed");
             print_metrics(); // Call the function to print metrics
@@ -109,7 +112,7 @@ module top_tb;
       `define GET_STALL (hut.stall)
    `else
       `define GET_STALL (0)
-   `endif  
+   `endif
    `ifdef HAS_FLUSH_SIGNAL
       `define GET_FLUSH (hut.flush)
    `else
@@ -157,4 +160,3 @@ initial begin
    endfunction
 
 endmodule: top_tb
-

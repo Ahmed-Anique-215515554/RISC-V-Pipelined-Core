@@ -57,19 +57,16 @@ assign immsel_o = !(opcode_i == `R_TYPE);
 
 logic is_jump;
 assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
+assign pcsel_o = is_jump || (opcode_i == `B_TYPE);
 
-assign pcsel_o = is_jump || (opcode_i == `B_TYPE);  // added PC select is true for branch instructions - Anique
-//assign regwren_o = ~(opcode_i == `S_TYPE || opcode_i == `B_TYPE);
-//assign rs1sel_o = (opcode_i == `U_TYPE_AUIPC || opcode_i == `J_TYPE);
-//assign rs2sel_o = ~(opcode_i == `R_TYPE || opcode_i == `B_TYPE);
+  always_comb begin
 
-always_comb begin
-
-    regwren_o = 1'b0; // added defaults
-    rs1sel_o = 1'b0;
-    rs2sel_o = 1'b0;
-    wbsel_o = `WB_ALU;
-    alusel_o = `ALU_NOP;
+    // Safe defaults
+    regwren_o = 1'b0;
+    rs1sel_o  = 1'b0;
+    rs2sel_o  = 1'b0;
+    wbsel_o   = `WB_ALU;
+    alusel_o  = `ALU_NOP;
 
     case (opcode_i)
 
@@ -192,6 +189,7 @@ always_comb begin
             wbsel_o   = `WB_ALU;
             alusel_o  = `ALU_NOP;
         end
+
     endcase
 end
 

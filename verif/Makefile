@@ -37,7 +37,10 @@ LINE_COUNT := $(strip $(shell [ -f "$(FULL_PATH)" ] && grep -c '[^[:space:]]' "$
 DESIGN_SRCS := $(wildcard $(DESIGN_DIR)/*.sv)
 
 # Automatically inspect hut.sv for signals before compiling
+HAS_STALL := $(shell grep -E -q '\bstall\b'  path/to/hut.sv && echo "-DHAS_STALL_SIGNAL")
+HAS_FLUSH := $(shell grep -E -q '\bflush\b'  path/to/hut.sv && echo "-DHAS_FLUSH_SIGNAL")
 
+EXTRA_FLAGS += $(HAS_FLUSH) $(HAS_STALL)
 
 .PHONY: all clean help run run-all sim sim-all $(SIM_DIR)
 
@@ -96,7 +99,7 @@ compile-tb: $(SIM_DIR)
 # --- SIMULATION EXECUTION ---
 run: compile-tb
 	@LOG_FILE="$(VERIF_DIR)/_results.txt"; \
-	$(OBJ_DIR)/Vtop_tb +MEM_PATH="$(FULL_PATH)" > sim_out.tmp 2>&1; \
+	$(OBJ_DIR)/Vtop_tb > sim_out.tmp 2>&1; \
 	TIMESTAMP=$$(date '+%Y-%m-%d %H:%M:%S'); \
 	CYCLES=$$(sed -n 's/.*Total Cycles[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' sim_out.tmp | tail -n1); \
 	STALLS=$$(sed -n 's/.*Stalls[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' sim_out.tmp | tail -n1); \
@@ -171,7 +174,7 @@ tb-%: $(SIM_DIR)
 		echo "ERROR: Testbench file $(VERIF_DIR)/$*.sv does not exist!"; \
 		exit 1; \
 	fi
-	
+
 	@# -y and +librescan forces Verilator to dynamically find and extract
 	@# ONLY the hardware files needed by your testbench out of the code dir.
 	$(VERILATOR) --binary -sv \
@@ -186,10 +189,10 @@ tb-%: $(SIM_DIR)
 		$(VERIF_DIR)/$*.sv \
 		--Mdir $(OBJ_DIR)_$* \
 		-o V$*
-	
+
 	@echo "Executing simulation..."
 	$(OBJ_DIR)_$*/V$*
-	
+
 	@for vcd in $*.vcd dump.vcd wave.vcd; do \
 		if [ -f "$$vcd" ]; then \
 			mv "$$vcd" $(SIM_DIR)/$*.vcd; \
@@ -215,4 +218,3 @@ help:
 	@echo "  make sim TEST_DIR=<folder_name> TEST=<name>    (Runs tests/<folder_name>/<name>.x)"
 	@echo "  make clean                                     (Deletes obj_dir, Sim, results, and wave outputs)"
 	@echo ""
-	
