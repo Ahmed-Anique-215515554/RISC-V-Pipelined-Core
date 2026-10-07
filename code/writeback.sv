@@ -32,13 +32,12 @@
     always_comb begin
         // Muxing the source of writeback data.
         case (wbsel_i)
-            // replace with constants - Anique
-            2'd0: writeback_data_o = alu_res_i;
-            2'd1: writeback_data_o = memory_data_i;
-            2'd2: writeback_data_o = pc_i + 32'd4;
-            2'd3: writeback_data_o = imm_i;
-            default: writeback_data_o = alu_res_i; // or = 32'd0;?
-        endcase
+    `WB_ALU: writeback_data_o = alu_res_i;
+    `WB_MEM: writeback_data_o = memory_data_i;
+    `WB_PC4: writeback_data_o = pc_i + 32'd4;
+    `WB_IMM: writeback_data_o = imm_i;
+    default: writeback_data_o = 32'd0;
+endcase
     end
 
 endmodule : writeback

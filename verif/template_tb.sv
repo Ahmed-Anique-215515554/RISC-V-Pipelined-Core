@@ -20,7 +20,7 @@ module template_tb;
    localparam int DWIDTH = 32;
    localparam int AWIDTH = 32;
 
-   /* 
+   /*
     * Instantiate your DUT/HUT (device/hardware under test)
     * This could be the whole design (top module), or a stage/module/sub-module of your design.
     * To help isolate functionality issues, instantiate and test each module separately.
@@ -36,7 +36,7 @@ module template_tb;
      * Below is ONE EXAMPLE of a test bench that is testing an arithmetic edge case.
      * This is just a skeleton to get you started and to give you some ideas, it is by no means exhaustive.
      */
-    
+
     // Some signals for this testbench.
     logic [DWIDTH-1:0] rs1, rs2, result;
     logic [6:0]        opcode;
@@ -62,8 +62,8 @@ module template_tb;
     );
 
     int number_of_tests = 10;
-    int test_counter = 0; 
-    
+    int test_counter = 0;
+
     always_ff @(posedge clk) begin
         if (rst) begin
             alusel <= '0;
@@ -85,7 +85,7 @@ module template_tb;
         end
     end
 
-    /* 
+    /*
      * This block is to stop infinite loops, if you you see "SIMULATION TIMEOUT" it means either:
      *      1) The number of cycles before timeout is too few to capture the full length of your program.
      *      2) There is a flaw in your logic or execution causing an infinite loop. [THIS IS MOST LIKELY]

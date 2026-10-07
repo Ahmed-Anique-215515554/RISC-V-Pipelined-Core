@@ -24,13 +24,14 @@ module rv_official_tb;
       .AWIDTH(AWIDTH),
       .DWIDTH(DWIDTH)
    ) hut (
-      .clk(clk),
-      .reset(rst)
-   );
+    .clk(clk),
+    .reset(rst),
+    .busy()
+    );
 
-   
+
 reg is_program = 0;
-   
+
 logic [DWIDTH-1:0] first_test_register, second_test_register;
 
 assign first_test_register  = hut.register_file1.x[3];
@@ -100,7 +101,7 @@ assign second_test_register = hut.register_file1.x[3];
    `define GET_STALL (hut.stall)
    `else
       `define GET_STALL (0)
-   `endif  
+   `endif
    `ifdef HAS_FLUSH_SIGNAL
       `define GET_FLUSH (hut.flush)
    `else
@@ -153,4 +154,3 @@ initial begin
       $display("===========================================\n");
    endfunction
 endmodule: rv_official_tb
-

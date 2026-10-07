@@ -20,6 +20,7 @@ read_slang -Icode \
     code/writeback.sv \
     code/rv_core.sv 
 
+
     echo on
     hierarchy -check -top rv_core
     select -module rv_core
@@ -32,8 +33,9 @@ read_slang -Icode \
     techmap; opt 
     flatten; opt
     dfflibmap -liberty synthesis/sky130nm.lib
-    abc -liberty synthesis/sky130nm.lib
+    abc -liberty synthesis/sky130nm.lib -D 10000 -script "+strash;dch;map -B 0.9;topo;stime -c;buffer -c;upsize -c;dnsize -c;stime -p"
     setundef -zero
     write_verilog synth.v
     write_json synth.json
-    stat
+    stat -liberty synthesis/sky130nm.lib
+    exec -expect-return 0 -- sta -exit synthesis/timing.tcl

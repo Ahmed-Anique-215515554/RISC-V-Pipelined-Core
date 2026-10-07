@@ -174,7 +174,7 @@ tb-%: $(SIM_DIR)
 		echo "ERROR: Testbench file $(VERIF_DIR)/$*.sv does not exist!"; \
 		exit 1; \
 	fi
-	
+
 	@# -y and +librescan forces Verilator to dynamically find and extract
 	@# ONLY the hardware files needed by your testbench out of the code dir.
 	$(VERILATOR) --binary -sv \
@@ -189,10 +189,10 @@ tb-%: $(SIM_DIR)
 		$(VERIF_DIR)/$*.sv \
 		--Mdir $(OBJ_DIR)_$* \
 		-o V$*
-	
+
 	@echo "Executing simulation..."
 	$(OBJ_DIR)_$*/V$*
-	
+
 	@for vcd in $*.vcd dump.vcd wave.vcd; do \
 		if [ -f "$$vcd" ]; then \
 			mv "$$vcd" $(SIM_DIR)/$*.vcd; \
@@ -218,4 +218,3 @@ help:
 	@echo "  make sim TEST_DIR=<folder_name> TEST=<name>    (Runs tests/<folder_name>/<name>.x)"
 	@echo "  make clean                                     (Deletes obj_dir, Sim, results, and wave outputs)"
 	@echo ""
-	

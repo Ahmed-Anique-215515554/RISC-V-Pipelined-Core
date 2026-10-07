@@ -24,8 +24,8 @@ module alu #(
     input logic [AWIDTH-1:0] pc_i,
     input logic [DWIDTH-1:0] rs1_i,
     input logic [DWIDTH-1:0] rs2_i,
-    input logic [DWIDTH-1:0] br_rs1_i, // For branch instructions
-    input logic [DWIDTH-1:0] br_rs2_i,  //
+    input logic [DWIDTH-1:0] br_rs1_i,
+    input logic [DWIDTH-1:0] br_rs2_i,
     input logic [2:0] funct3_i,
     input logic [6:0] funct7_i,
     input logic [6:0] opcode_i,
@@ -46,7 +46,7 @@ module alu #(
     ) bc (
         .opcode_i(opcode_i),
         .funct3_i(funct3_i),
-        .rs1_i(br_rs1_i), // instead of rs1_i
+        .rs1_i(br_rs1_i),
         .rs2_i(br_rs2_i),
         .breq_o(breq),
         .brlt_o(brlt)
@@ -54,38 +54,51 @@ module alu #(
 
     // Combinational procedural block for branch control
     always_comb begin
-        if (opcode_i == `B_TYPE) begin
-            case (funct3_i)
-                /* LH6: Complete the branch control logic to determine brtaken_o */
-                `F3_BEQ: brtaken_o = breq;
-                `F3_BNE: brtaken_o = ~breq;
-                `F3_BLT: brtaken_o = brlt;
-                `F3_BLTU: brtaken_o = brlt;
-                `F3_BGE: brtaken_o = ~brlt;
-                `F3_BGEU: brtaken_o = ~brlt;
-                default: brtaken_o = 1'b0;
-            endcase
-        end
-        else brtaken_o = 1'b0;
+    if (opcode_i == `B_TYPE) begin
+        case (funct3_i)
+            `F3_BEQ:  brtaken_o = breq;
+            `F3_BNE:  brtaken_o = ~breq;
+            `F3_BLT:  brtaken_o = brlt;
+            `F3_BLTU: brtaken_o = brlt;
+            `F3_BGE:  brtaken_o = ~brlt;
+            `F3_BGEU: brtaken_o = ~brlt;
+            default:  brtaken_o = 1'b0;
+        endcase
     end
+    else begin
+        brtaken_o = 1'b0;
+    end
+end
 
     /*
      * Combinational procedural block for alu operations
      */
     always_comb begin
-        case (alusel_i)
-            // For branch, jal, and jalr instructions calculate new PC
-            `ALU_ADD: res_o = rs1_i + rs2_i;
-            `ALU_SUB: res_o = rs1_i - rs2_i;
-            `ALU_AND: res_o = rs1_i & rs2_i;
-            `ALU_OR:  res_o = rs1_i | rs2_i;
-            `ALU_XOR: res_o = rs1_i ^ rs2_i;
-            `ALU_SLL: res_o = rs1_i << rs2_i[4:0];
-            `ALU_SRL: res_o = rs1_i >> rs2_i[4:0];
-            `ALU_SRA: res_o = $signed(rs1_i) >>> rs2_i[4:0];
-            `ALU_SLT:  res_o = {31'b0, $signed(rs1_i) < $signed(rs2_i)};
-            `ALU_SLTU: res_o = {31'b0, rs1_i < rs2_i};
-            default: res_o = 32'b0;
-        endcase
-    end
+    case (alusel_i)
+
+        // For branch, jal, and jalr instructions calculate new PC
+        `ALU_ADD:  res_o = rs1_i + rs2_i;
+
+        `ALU_SUB:  res_o = rs1_i - rs2_i;
+
+        `ALU_AND:  res_o = rs1_i & rs2_i;
+
+        `ALU_OR:   res_o = rs1_i | rs2_i;
+
+        `ALU_XOR:  res_o = rs1_i ^ rs2_i;
+
+        `ALU_SLL:  res_o = rs1_i << rs2_i[4:0];
+
+        `ALU_SRL:  res_o = rs1_i >> rs2_i[4:0];
+
+        `ALU_SRA:  res_o = $signed(rs1_i) >>> rs2_i[4:0];
+
+        `ALU_SLT:  res_o = ($signed(rs1_i) < $signed(rs2_i)) ? 32'd1 : 32'd0;
+
+        `ALU_SLTU: res_o = (rs1_i < rs2_i) ? 32'd1 : 32'd0;
+
+        default:   res_o = 32'd0;
+
+    endcase
+end
 endmodule : alu

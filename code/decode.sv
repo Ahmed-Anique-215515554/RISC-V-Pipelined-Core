@@ -33,17 +33,17 @@ module decode #(
 	input logic [DWIDTH - 1:0] insn_i,
 	input logic [AWIDTH - 1:0] pc_i,
 
-    // outputs
-    output logic [AWIDTH-1:0] pc_o,
-    output logic [DWIDTH-1:0] insn_o,
-    output logic [6:0] opcode_o,
-    output logic [4:0] rd_o,
-    output logic [4:0] rs1_o,
-    output logic [4:0] rs2_o,
-    output logic [6:0] funct7_o,
-    output logic [2:0] funct3_o,
-    output logic [4:0] shamt_o,
-    output logic [DWIDTH-1:0] imm_o
+  // outputs
+  output logic [AWIDTH-1:0] pc_o,
+  output logic [DWIDTH-1:0] insn_o,
+  output logic [6:0] opcode_o,
+  output logic [4:0] rd_o,
+  output logic [4:0] rs1_o,
+  output logic [4:0] rs2_o,
+  output logic [6:0] funct7_o,
+  output logic [2:0] funct3_o,
+  output logic [4:0] shamt_o,
+  output logic [DWIDTH-1:0] imm_o
 );
     always_comb begin
         pc_o = pc_i;
@@ -56,25 +56,17 @@ module decode #(
         // Logic hole 2 (LH2): Determine the assignment of source register operands
         //               rs1_o and rs2_o.
         // Source register rs1 for R-type, I-type, S-type, B-type instructions.
-        rs1_o = insn_i[19:15];
-        // or specifically:
-        /* rs1_o = (`OPCODE == `R_TYPE ||
+        rs1_o = (`OPCODE == `R_TYPE ||
          `OPCODE == `I_TYPE ||
          `OPCODE == `I_TYPE_L ||
          `OPCODE == `S_TYPE ||
          `OPCODE == `B_TYPE ||
          `OPCODE == `I_TYPE_JALR)
-         ? insn_i[19:15] : 5'd0;*/
-        //assuming control/execute will handle reading
-        
+         ? insn_i[19:15] : 5'd0;
         // Source registter rs2 for R-type, S-type, B-type instructions.
-        rs2_o = insn_i[24:20];
-        /* or sprecificaly:
-         rs2_o = (`OPCODE == `R_TYPE || `OPCODE == `S_TYPE ||
+        rs2_o = (`OPCODE == `R_TYPE || `OPCODE == `S_TYPE ||
          `OPCODE == `B_TYPE)
-         ? insn_i[24:20] : 5'd0;*/
-        //assuming control/execute will handle reading
-        
+        ? insn_i[24:20] : 5'd0;
 
         // FUNCT7 for R-type and I-type shift (slli, srli, srai) instructions.
         funct7_o = `FUNCT7;
