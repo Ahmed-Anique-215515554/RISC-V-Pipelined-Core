@@ -61,6 +61,10 @@ module top_tb;
             (hut.register_file1.x[3] == 32'd30) &&
             (hut.register_file1.x[4] == 32'd40) &&
             (hut.register_file1.x[5] == 32'd50)) begin
+`elsif PIPELINE_LOAD_USE_TEST
+        if ((hut.register_file1.x[3] == 32'd10) &&
+            (hut.register_file1.x[4] == 32'd10) &&
+            (hut.register_file1.x[5] == 32'd10)) begin
 `else
         if (first_test_register == 1) begin
 `endif
