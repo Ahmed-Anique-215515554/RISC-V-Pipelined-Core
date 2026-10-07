@@ -55,8 +55,15 @@ module top_tb;
          $display("========== Simulation Completed! ==========");
 
 
-
-         if (first_test_register == 1) begin
+`ifdef PIPELINE_SMOKE_TEST
+        if ((hut.register_file1.x[1] == 32'd10) &&
+            (hut.register_file1.x[2] == 32'd20) &&
+            (hut.register_file1.x[3] == 32'd30) &&
+            (hut.register_file1.x[4] == 32'd40) &&
+            (hut.register_file1.x[5] == 32'd50)) begin
+`else
+        if (first_test_register == 1) begin
+`endif
             $display("Test Passed");
             print_metrics(); // Call the function to print metrics
          end else begin
