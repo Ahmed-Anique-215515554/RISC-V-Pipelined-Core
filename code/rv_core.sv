@@ -40,16 +40,10 @@ module rv_core #(
     logic [DWIDTH-1:0] e_res;
     logic [DWIDTH-1:0] r_rs1data, r_rs2data;
 
-assign hazard =
-    ((d_rs1 != 5'd0) &&
-        ((idex_regwren  && (idex_rd  == d_rs1)) ||
-         (exmem_regwren && (exmem_rd == d_rs1)) ||
-         (memwb_regwren && (memwb_rd == d_rs1)))) ||
-
-    ((d_rs2 != 5'd0) &&
-        ((idex_regwren  && (idex_rd  == d_rs2)) ||
-         (exmem_regwren && (exmem_rd == d_rs2)) ||
-         (memwb_regwren && (memwb_rd == d_rs2))));
+// A load's data becomes available after Memory. Other dependencies
+// are resolved by the Execute and Writeback-to-Decode bypasses below.
+assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
+                ((idex_rd == d_rs1) || (idex_rd == d_rs2));
 
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
@@ -184,6 +178,14 @@ end
 	logic [AWIDTH-1:0] idex_pc;
 	logic [DWIDTH-1:0] idex_imm;
 	logic [DWIDTH-1:0] idex_rs1data, idex_rs2data;
+    logic [4:0] idex_rs1, idex_rs2;
+    logic [DWIDTH-1:0] d_rs1data, d_rs2data;
+
+    // Capture a write occurring on this edge instead of stale register data.
+    assign d_rs1data = (memwb_regwren && (memwb_rd != 0) &&
+                           (memwb_rd == d_rs1)) ? wb_data : r_rs1data;
+    assign d_rs2data = (memwb_regwren && (memwb_rd != 0) &&
+                           (memwb_rd == d_rs2)) ? wb_data : r_rs2data;
 	logic [6:0] idex_opcode;
 	logic [6:0] idex_funct7;
 	logic [2:0] idex_funct3;
@@ -201,6 +203,8 @@ end
     if (reset || stall || flush) begin
         idex_pc      <= '0;
         idex_imm     <= '0;
+        idex_rs1 <= '0;
+        idex_rs2 <= '0;
         idex_rs1data <= '0;
         idex_rs2data <= '0;
         idex_opcode  <= '0;
@@ -219,8 +223,10 @@ end
     else begin
         idex_pc      <= d_pc;
         idex_imm     <= d_imm;
-        idex_rs1data <= r_rs1data;
-        idex_rs2data <= r_rs2data;
+        idex_rs1 <= d_rs1;
+        idex_rs2 <= d_rs2;
+        idex_rs1data <= d_rs1data;
+        idex_rs2data <= d_rs2data;
         idex_opcode  <= d_opcode;
         idex_funct7  <= d_funct7;
         idex_funct3  <= d_funct3;
@@ -247,8 +253,38 @@ end
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
 //                         alu_A, mux_B, alu_B
 
-assign alu_A = idex_rs1sel ? idex_pc : idex_rs1data;
-assign mux_B = idex_rs2data;
+    logic [DWIDTH-1:0] forwarded_rs1, forwarded_rs2;
+    logic [DWIDTH-1:0] exmem_forward_data;
+
+    // Reuse the writeback selection for ALU, LUI, and jump-link values.
+    // Loads are excluded from EX/MEM forwarding: their result is not ready.
+    writeback #(.DWIDTH(DWIDTH), .AWIDTH(AWIDTH)) forward_value (
+        .pc_i(exmem_pc),
+        .alu_res_i(exmem_res),
+        .memory_data_i({DWIDTH{1'b0}}),
+        .wbsel_i(exmem_wbsel),
+        .imm_i(exmem_imm),
+        .writeback_data_o(exmem_forward_data)
+    );
+
+    always_comb begin
+        forwarded_rs1 = idex_rs1data;
+        forwarded_rs2 = idex_rs2data;
+        // The nearer producer wins when both stages name the same register.
+        if (exmem_regwren && (exmem_rd != 0) && (exmem_rd == idex_rs1)) begin
+            if (!exmem_memren) forwarded_rs1 = exmem_forward_data;
+        end
+        else if (memwb_regwren && (memwb_rd != 0) && (memwb_rd == idex_rs1))
+            forwarded_rs1 = wb_data;
+        if (exmem_regwren && (exmem_rd != 0) && (exmem_rd == idex_rs2)) begin
+            if (!exmem_memren) forwarded_rs2 = exmem_forward_data;
+        end
+        else if (memwb_regwren && (memwb_rd != 0) && (memwb_rd == idex_rs2))
+            forwarded_rs2 = wb_data;
+    end
+
+assign alu_A = idex_rs1sel ? idex_pc : forwarded_rs1;
+assign mux_B = forwarded_rs2;
 assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
@@ -260,8 +296,8 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
     .pc_i(idex_pc),
     .rs1_i(alu_A),
     .rs2_i(alu_B),
-    .br_rs1_i(idex_rs1data),
-    .br_rs2_i(idex_rs2data),
+    .br_rs1_i(forwarded_rs1),
+    .br_rs2_i(forwarded_rs2),
     .funct3_i(idex_funct3),
     .funct7_i(idex_funct7),
     .opcode_i(idex_opcode),
@@ -297,7 +333,7 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 	    end
 	    else begin
 		exmem_res     <= e_res;
-		exmem_rs2data <= idex_rs2data;
+		exmem_rs2data <= forwarded_rs2;
 		exmem_pc      <= idex_pc;
 		exmem_imm     <= idex_imm;
 		exmem_funct3  <= idex_funct3;
