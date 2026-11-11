@@ -40,6 +40,16 @@ module rv_core #(
     logic [DWIDTH-1:0] e_res;
     logic [DWIDTH-1:0] r_rs1data, r_rs2data;
 
+    logic idex_memren;
+    logic [DWIDTH-1:0] wb_data;
+
+    logic [AWIDTH-1:0] exmem_pc;
+    logic [DWIDTH-1:0] exmem_res;
+    logic [DWIDTH-1:0] exmem_imm;
+    logic [1:0] exmem_wbsel;
+    logic exmem_memren;
+
+
 // A load's data becomes available after Memory. Other dependencies
 // are resolved by the Execute and Writeback-to-Decode bypasses below.
 assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
@@ -194,7 +204,6 @@ end
 	logic idex_rs1sel;
 	logic idex_rs2sel;
 
-	logic idex_memren;
 	logic idex_memwren;
 	logic [1:0] idex_wbsel;
 	logic [3:0] idex_alusel;
@@ -307,17 +316,9 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
     .brtaken_o(e_brtaken)
 );
 	// EX/MEM pipeline registers
-	logic [DWIDTH-1:0] exmem_res;
-	logic [DWIDTH-1:0] exmem_rs2data;
-	logic [AWIDTH-1:0] exmem_pc;
-	logic [DWIDTH-1:0] exmem_imm;
-	logic [2:0] exmem_funct3;
-
-
-
-	logic exmem_memren;
-	logic exmem_memwren;
-	logic [1:0] exmem_wbsel;
+    logic [DWIDTH-1:0] exmem_rs2data;
+    logic [2:0] exmem_funct3;
+    logic exmem_memwren;
 
 	always_ff @(posedge clk) begin
 	    if (reset) begin
@@ -408,7 +409,6 @@ end
     // ---------- WRITEBACK STAGE ------- //
     // Logic hole 7 (LH7): Please see writeback.sv for details on LH7
     // write back signals
-    logic [DWIDTH-1:0] wb_data;
     // write back instantiation
     writeback #(
       .DWIDTH(DWIDTH),
