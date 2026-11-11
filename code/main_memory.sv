@@ -52,25 +52,28 @@ module main_memory #(
     logic [DWIDTH-1:0] main_memory [0:MEM_WORDS-1];
 
     // Temporary memory for loading program
+`ifndef SYNTHESIS
+    // Simulation-only program loader.
     logic [DWIDTH-1:0] temp_memory [0:LINECOUNT - 1];
 
-    // Initialization of memory from program
     initial begin
         string mem_path;
+
         if ($value$plusargs("MEM_PATH=%s", mem_path))
             $readmemh(mem_path, temp_memory);
         else
             $fatal(1, "MEM_PATH not provided");
+
         for (int i = 0; i < MEM_WORDS; i++) begin
-            if (i < LINECOUNT) begin
+            if (i < LINECOUNT)
                 main_memory[i] = temp_memory[i];
-            end
-            else begin
+            else
                 main_memory[i] = '0;
-            end
         end
+
         $display("MEMORY: Loaded program");
     end
+`endif
 
     //---------- Instruction Load ----------//
     logic [AWIDTH-1:0] program_counter;
