@@ -79,21 +79,26 @@ module main_memory #(
     // READ ONLY
     always_comb begin
         insn_o = '0;
-        if (rst) begin
-            insn_o = '0;
-        end
-        else if (insnen_i) begin
+
+        if (!rst && insnen_i) begin
+    `ifndef SYNTHESIS
             if ($isunknown(pc_i)) begin
                 insn_o = '0;
             end
-            else if ((pc_i >= BASE_ADDR) &&
-                     (pc_i + 32'd3 < BASE_ADDR + MEM_BYTES)) begin
+            else
+    `endif
+            if ((pc_i >= BASE_ADDR) &&
+                (pc_i + 32'd3 < BASE_ADDR + MEM_BYTES)) begin
                 insn_o = main_memory[program_counter];
             end
             else begin
                 insn_o = 32'hDEAD_BEEF;
-                $display("IMEMORY: 00B read @0x%08h (mapped 0x%08h)",
-                         pc_i, program_counter);
+    `ifndef SYNTHESIS
+                $display(
+                    "IMEMORY: 00B read @0x%08h (mapped 0x%08h)",
+                    pc_i, program_counter
+                );
+    `endif
             end
         end
     end
@@ -102,20 +107,20 @@ module main_memory #(
     logic [AWIDTH-1:0] address;
     assign address = addr_i >> $clog2(AWIDTH/8);
 
+
     //---------- Memory Data Read ----------//
     always_comb begin
         data_o = '0;
-        if (rst) begin
-            data_o = '0;
-        end
-        else if (memren_i) begin
+
+        if (!rst && memren_i) begin
+    `ifndef SYNTHESIS
             if ($isunknown(address)) begin
                 data_o = '0;
             end
-            else begin
+            else
+    `endif
+            begin
                 data_o = main_memory[address];
-
-
             end
         end
     end
