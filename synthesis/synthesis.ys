@@ -5,7 +5,7 @@ plugin -i slang
 # first setup the include paths
 verilog_defaults -add -Icode/
 
-read_slang -Icode \
+read_slang -Icode -D MEM_DEPTH=1048576 -D SYNTHESIS \
     code/branch_control.sv \
     code/decode.sv \
     code/execute.sv \
