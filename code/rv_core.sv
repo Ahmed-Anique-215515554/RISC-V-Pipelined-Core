@@ -39,7 +39,11 @@ module rv_core #(
     logic       memwb_regwren;
     logic [DWIDTH-1:0] e_res;
     logic [DWIDTH-1:0] r_rs1data, r_rs2data;
-
+    // Branch Target Buffer signals
+    logic              btb_hit;
+    logic [AWIDTH-1:0] btb_target;
+    logic              btb_update_en;
+    logic [AWIDTH-1:0] idex_pc;
     logic idex_memren;
     logic [DWIDTH-1:0] wb_data;
 
@@ -80,7 +84,21 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
     .insn_o()
 );
 assign f_pc = pc;
-
+// Branch Target Buffer.
+// Fetch looks up the current PC while Execute updates resolved targets.
+btb #(
+    .AWIDTH(AWIDTH),
+    .ENTRIES(256)
+) btb1 (
+    .clk(clk),
+    .rst(reset),
+    .lookup_pc_i(pc),
+    .hit_o(btb_hit),
+    .target_o(btb_target),
+    .update_en_i(btb_update_en),
+    .update_pc_i(idex_pc),
+    .update_target_i(e_res)
+);
     // ---------- DECODE STAGE ---------- //
     // IF/ID pipeline registers
 logic [AWIDTH-1:0] ifid_pc;
@@ -185,7 +203,6 @@ end
         .alusel_o(c_alusel)
     );
 	// ID/EX pipeline registers
-	logic [AWIDTH-1:0] idex_pc;
 	logic [DWIDTH-1:0] idex_imm;
 	logic [DWIDTH-1:0] idex_rs1data, idex_rs2data;
     logic [4:0] idex_rs1, idex_rs2;
@@ -258,6 +275,10 @@ end
 (idex_opcode == `J_TYPE) ||
 (idex_opcode == `I_TYPE_JALR) ||
 ((idex_opcode == `B_TYPE) && e_brtaken);
+
+// Train the BTB when a conditional branch resolves as taken.
+assign btb_update_en =
+    (idex_opcode == `B_TYPE) && e_brtaken;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
 //                         alu_A, mux_B, alu_B
