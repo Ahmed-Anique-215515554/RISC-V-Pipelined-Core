@@ -184,13 +184,13 @@ module btb_tb;
         $display("Failed: %0d", tests_failed);
         $display("========================================");
 
-        if (tests_failed == 0)
+        if (tests_failed == 0) begin
             $display("ALL BTB TESTS PASSED");
-        else
-            $display("BTB TEST FAILURE");
-
-        $finish;
-
-    end
+            $finish;
+        end
+        else begin
+            $fatal(1, "BTB TEST FAILURE");
+        end
+end
 
 endmodule : btb_tb
