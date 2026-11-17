@@ -24,12 +24,19 @@ module rv_core #(
     //               that will feed into jump_branch_i port in fetch module.
     //               No changes are necessary in fetch logic (fetch.sv)
     // fetch signals
+    localparam int GSHARE_INDEX_WIDTH = 8;
+
     logic [AWIDTH-1:0] f_pc, pc;
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
     logic jump_branch;
     logic hazard;
+    logic [GSHARE_INDEX_WIDTH-1:0] gshare_history;
+    logic gshare_predicted_taken;
+    logic gshare_branch_predicted;
+    logic gshare_update_enable;
+    logic gshare_actual_taken;
     logic [4:0] d_rs1, d_rs2;
     logic [4:0] idex_rd;
     logic       idex_regwren;
@@ -65,20 +72,6 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
         .flush_o(flush)
     );
 
-    // fetch instantiation
-    fetch #(
-    .AWIDTH(32),
-    .DWIDTH(32),
-    .BASEADDR(32'h01000000)
-) fetch1 (
-    .clk(clk),
-    .rst(reset),
-    .next_pc_i(jump_branch ? e_res : pc),
-    .pc_en_i(pc_en),
-    .jump_branch_i(jump_branch),
-    .pc_o(pc),
-    .insn_o()
-);
 assign f_pc = pc;
 
     // ---------- DECODE STAGE ---------- //
@@ -184,6 +177,23 @@ end
         .wbsel_o(c_wbsel),
         .alusel_o(c_alusel)
     );
+
+    // fetch instantiation
+    fetch #(
+    .AWIDTH(32),
+    .DWIDTH(32),
+    .BASEADDR(32'h01000000)
+) fetch1 (
+    .clk(clk),
+    .rst(reset),
+    .next_pc_i(jump_branch ? e_res : pc),
+    .predicted_target_i(d_pc + d_imm),
+    .pc_en_i(pc_en),
+    .jump_branch_i(jump_branch),
+    .predicted_branch_i(gshare_branch_predicted),
+    .pc_o(pc),
+    .insn_o()
+);
 	// ID/EX pipeline registers
 	logic [AWIDTH-1:0] idex_pc;
 	logic [DWIDTH-1:0] idex_imm;
@@ -207,6 +217,21 @@ end
 	logic idex_memwren;
 	logic [1:0] idex_wbsel;
 	logic [3:0] idex_alusel;
+
+    // gshare predictor: use the lower PC bits XORed with the global history to
+    // index a 2-bit saturating counter table, while updating on resolved branches.
+    gshare #(
+        .INDEX_WIDTH(GSHARE_INDEX_WIDTH)
+    ) gshare_predictor (
+        .clk(clk),
+        .reset(reset),
+        .pc_i(pc[GSHARE_INDEX_WIDTH-1:0]),
+        .predict_taken_o(gshare_predicted_taken),
+        .update_enable_i(gshare_update_enable),
+        .update_pc_i(idex_pc[GSHARE_INDEX_WIDTH-1:0]),
+        .actual_taken_i(gshare_actual_taken),
+        .history_o(gshare_history)
+    );
 
 	always_ff @(posedge clk) begin
     if (reset || stall || flush) begin
@@ -254,6 +279,9 @@ end
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B;
     logic e_brtaken;
+    assign gshare_update_enable = (idex_opcode == `B_TYPE) && !reset;
+    assign gshare_actual_taken = e_brtaken;
+    assign gshare_branch_predicted = (d_opcode == `B_TYPE) && gshare_predicted_taken;
     assign jump_branch =
 (idex_opcode == `J_TYPE) ||
 (idex_opcode == `I_TYPE_JALR) ||
