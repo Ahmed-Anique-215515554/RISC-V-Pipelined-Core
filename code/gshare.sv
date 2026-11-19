@@ -11,22 +11,21 @@ module gshare #(
 
     input  logic [INDEX_WIDTH-1:0] pc_i,
     output logic                   predict_taken_o,
+    output logic [INDEX_WIDTH-1:0] lookup_index_o,
 
     input logic                   update_enable_i,
-    input logic [INDEX_WIDTH-1:0] update_pc_i,
+    input logic [INDEX_WIDTH-1:0] update_index_i,
     input logic                   actual_taken_i,
     output logic [INDEX_WIDTH-1:0] history_o
 );
 
     logic [INDEX_WIDTH-1:0] history_q;
     logic [INDEX_WIDTH-1:0] lookup_index;
-    logic [INDEX_WIDTH-1:0] update_index;
 
     assign lookup_index = pc_i ^ history_q;
 
-    // Preserve the existing interface during this refactor.
-    // Integration must later supply the saved prediction-time index.
-    assign update_index = update_pc_i ^ history_q;
+    // Return the exact lookup index so the pipeline can save it.
+    assign lookup_index_o = lookup_index;
 
     pht #(
         .INDEX_WIDTH(INDEX_WIDTH)
@@ -36,7 +35,7 @@ module gshare #(
         .lookup_index_i(lookup_index),
         .predict_taken_o(predict_taken_o),
         .update_enable_i(update_enable_i),
-        .update_index_i(update_index),
+        .update_index_i(update_index_i),
         .actual_taken_i(actual_taken_i)
     );
 
