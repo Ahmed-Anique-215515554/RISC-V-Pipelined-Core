@@ -131,7 +131,7 @@ module main_memory #(
     //---------- Memory Data Write ----------//
     // +: is an "Index Part-Select"; [starting_bit +: width_select]
     always_ff @(posedge clk) begin
-        if (memwren_i) begin
+        if (!rst && memwren_i) begin
 
 
             for (int i = 0; i < (DWIDTH/8); i++) begin

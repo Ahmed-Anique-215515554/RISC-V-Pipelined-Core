@@ -385,6 +385,8 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 
 	always_ff @(posedge clk) begin
 	    if (reset) begin
+        exmem_pc      <= '0;
+        exmem_imm     <= '0;
 		exmem_res     <= '0;
 		exmem_rs2data <= '0;
 		exmem_funct3  <= '0;
