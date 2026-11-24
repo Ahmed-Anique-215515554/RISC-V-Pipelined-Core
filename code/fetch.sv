@@ -25,6 +25,23 @@ module fetch #(
     logic [AWIDTH - 1:0] pc = BASEADDR;
     assign pc_o = pc;
 
+    // The component predictors will supply directions here,
+    // and EX feedback will enable training when those predictions exist.
+    logic predicted_taken;
+    predictor #(.AWIDTH(AWIDTH)) predictor1 (
+        .clk(clk),
+        .rst(rst),
+        .lookup_pc_i(pc),
+        .bimodal_taken_i(1'b0),
+        .gshare_taken_i(1'b0),
+        .predicted_taken_o(predicted_taken),
+        .update_valid_i(1'b0),
+        .update_pc_i({AWIDTH{1'b0}}),
+        .update_bimodal_taken_i(1'b0),
+        .update_gshare_taken_i(1'b0),
+        .actual_taken_i(1'b0)
+    );
+
     always_ff @(posedge clk) begin
         if (rst) begin
             pc <= BASEADDR;
