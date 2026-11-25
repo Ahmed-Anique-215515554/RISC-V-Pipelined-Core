@@ -20,15 +20,12 @@ module rv_core #(
 );
 
     // ---------- FETCH STAGE ----------- //
-    // Logic hole 1 (LH1) : In fetch, determining next PC on a jump/branch
-    //               that will feed into jump_branch_i port in fetch module.
-    //               No changes are necessary in fetch logic (fetch.sv)
-    // fetch signals
     logic [AWIDTH-1:0] f_pc, pc;
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
-    logic jump_branch;
+    logic jump_branch, recover;
+    logic [AWIDTH-1:0] predicted_next_pc, actual_next_pc;
     logic hazard;
     logic [4:0] d_rs1, d_rs2;
     logic [4:0] idex_rd;
@@ -56,10 +53,9 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
                 ((idex_rd == d_rs1) || (idex_rd == d_rs2));
 
     // stall and flush logic instantiation
-    // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
         .hazard_i(hazard),
-        .br_jump_i(jump_branch),
+        .br_jump_i(recover),
         .pc_en_o(pc_en),
         .stall_o(stall),
         .flush_o(flush)
@@ -73,9 +69,9 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
 ) fetch1 (
     .clk(clk),
     .rst(reset),
-    .next_pc_i(jump_branch ? e_res : pc),
+    .next_pc_i(recover ? actual_next_pc : predicted_next_pc),
     .pc_en_i(pc_en),
-    .jump_branch_i(jump_branch),
+    .predicted_next_pc_o(predicted_next_pc),
     .pc_o(pc),
     .insn_o()
 );
@@ -83,21 +79,20 @@ assign f_pc = pc;
 
     // ---------- DECODE STAGE ---------- //
     // IF/ID pipeline registers
-logic [AWIDTH-1:0] ifid_pc;
+logic [AWIDTH-1:0] ifid_pc, ifid_pred_next_pc;
+logic ifid_valid;
 logic [DWIDTH-1:0] ifid_insn;
 
 always_ff @(posedge clk) begin
-    if (reset) begin
-        ifid_pc   <= '0;
-        ifid_insn <= `NOP;
-    end
-    else if (flush) begin
-        // Throw away instruction fetched on wrong path
-        ifid_pc   <= '0;
-        ifid_insn <= `NOP;
+    if (reset || flush) begin
+        ifid_valid        <= 1'b0;
+        ifid_pred_next_pc <= '0;
+        ifid_pc           <= '0;
+        ifid_insn         <= `NOP;
     end
     else if (!stall) begin
-        // Normal pipeline advance
+        ifid_valid        <= 1'b1;
+        ifid_pred_next_pc <= predicted_next_pc;
         ifid_pc   <= pc;
         ifid_insn <= f_insn;
     end
@@ -185,7 +180,8 @@ end
         .alusel_o(c_alusel)
     );
 	// ID/EX pipeline registers
-	logic [AWIDTH-1:0] idex_pc;
+	logic [AWIDTH-1:0] idex_pc, idex_pred_next_pc;
+    logic idex_valid;
 	logic [DWIDTH-1:0] idex_imm;
 	logic [DWIDTH-1:0] idex_rs1data, idex_rs2data;
     logic [4:0] idex_rs1, idex_rs2;
@@ -210,6 +206,8 @@ end
 
 	always_ff @(posedge clk) begin
     if (reset || stall || flush) begin
+        idex_valid        <= 1'b0;
+        idex_pred_next_pc <= '0;
         idex_pc      <= '0;
         idex_imm     <= '0;
         idex_rs1 <= '0;
@@ -230,6 +228,8 @@ end
         idex_alusel  <= `ALU_NOP;
     end
     else begin
+        idex_valid        <= ifid_valid;
+        idex_pred_next_pc <= ifid_pred_next_pc;
         idex_pc      <= d_pc;
         idex_imm     <= d_imm;
         idex_rs1 <= d_rs1;
@@ -258,6 +258,13 @@ end
 (idex_opcode == `J_TYPE) ||
 (idex_opcode == `I_TYPE_JALR) ||
 ((idex_opcode == `B_TYPE) && e_brtaken);
+
+    // JALR clears bit zero of the computed target
+    logic [AWIDTH-1:0] resolved_target;
+    assign resolved_target = (idex_opcode == `I_TYPE_JALR)
+                           ? {e_res[AWIDTH-1:1], 1'b0} : e_res;
+    assign actual_next_pc = jump_branch ? resolved_target : idex_pc + 32'd4;
+    assign recover = idex_valid && (idex_pred_next_pc != actual_next_pc);
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
 //                         alu_A, mux_B, alu_B

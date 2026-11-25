@@ -16,17 +16,20 @@ module fetch #(
 	input logic rst,
   input logic [AWIDTH - 1:0] next_pc_i,
   input logic pc_en_i,
-  input logic jump_branch_i,
 	// outputs
 	output logic [AWIDTH - 1:0] pc_o,
+  output logic [AWIDTH - 1:0] predicted_next_pc_o,
   output logic [DWIDTH - 1:0] insn_o
 );
 
     logic [AWIDTH - 1:0] pc = BASEADDR;
     assign pc_o = pc;
 
+    // Predict sequential fetch until the BTB supplies targets
+    assign predicted_next_pc_o = pc + 32'd4;
+
     // The component predictors will supply directions here,
-    // and EX feedback will enable training when those predictions exist.
+    // and EX feedback will enable training when those predictions exist
     logic predicted_taken;
     predictor #(.AWIDTH(AWIDTH)) predictor1 (
         .clk(clk),
@@ -47,12 +50,7 @@ module fetch #(
             pc <= BASEADDR;
         end
         else if (pc_en_i) begin
-            if (jump_branch_i) begin
-                pc <= next_pc_i;
-            end
-            else begin
-                pc <= next_pc_i + 32'd4;
-            end
+            pc <= next_pc_i;
         end
     end
 
