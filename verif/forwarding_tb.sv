@@ -23,7 +23,7 @@ module forwarding_tb;
         saved_pc = dut.pc;
         saved_insn = dut.ifid_insn;
         saved_ifid_pc = dut.ifid_pc;
-        target = dut.e_res;
+        target = dut.actual_next_pc;
         was_stall = dut.stall;
         was_flush = dut.flush;
         was_reset = reset;

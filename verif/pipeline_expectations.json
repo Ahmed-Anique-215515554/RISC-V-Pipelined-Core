@@ -1,0 +1,104 @@
+{
+  "description": "All registers default to zero except x2=0x01100000, then apply each program override. Memory entries are byte addresses of 32-bit words.",
+  "tests": {
+    "5-stage-pipeline": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 30,
+        "x4": 40,
+        "x5": 50
+      }
+    },
+    "br-taken": {
+      "registers": {}
+    },
+    "load-use-stall": {
+      "registers": {
+        "x2": 17825784,
+        "x3": 10,
+        "x4": 10,
+        "x5": 10
+      },
+      "memory": {
+        "0x010ffff8": 10
+      }
+    },
+    "mx-bypass-rs1-alu": {
+      "registers": {
+        "x1": 10,
+        "x2": 30
+      }
+    },
+    "mx-bypass-rs1-brcomp": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 30,
+        "x4": 40
+      }
+    },
+    "mx-bypass-rs2-alu": {
+      "registers": {
+        "x1": 10,
+        "x3": 10
+      }
+    },
+    "mx-bypass-rs2-brcomp": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 30,
+        "x4": 40
+      }
+    },
+    "wd-stall": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 50
+      }
+    },
+    "wm-bypass-rs2-mem": {
+      "registers": {
+        "x2": 17825784,
+        "x3": 10,
+        "x4": 10,
+        "x5": 10
+      },
+      "memory": {
+        "0x010ffff8": 10
+      }
+    },
+    "wx-bypass-rs1-alu": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 40
+      }
+    },
+    "wx-bypass-rs1-brcomp": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 30,
+        "x4": 40
+      }
+    },
+    "wx-bypass-rs2-alu": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 10
+      }
+    },
+    "wx-bypass-rs2-brcomp": {
+      "registers": {
+        "x1": 10,
+        "x2": 20,
+        "x3": 30,
+        "x4": 40
+      }
+    }
+  }
+}

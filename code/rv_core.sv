@@ -20,13 +20,41 @@ module rv_core #(
 );
 
     // ---------- FETCH STAGE ----------- //
+    // Logic hole 1 (LH1) : In fetch, determining next PC on a jump/branch
+    //               that will feed into jump_branch_i port in fetch module.
+    //               No changes are necessary in fetch logic (fetch.sv)
+    // fetch signals
+    localparam int GSHARE_INDEX_WIDTH = 8;
+
     logic [AWIDTH-1:0] f_pc, pc;
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
     logic jump_branch, recover;
-    logic [AWIDTH-1:0] predicted_next_pc, actual_next_pc;
+    logic [AWIDTH-1:0] actual_next_pc;
+    logic idex_valid;
     logic hazard;
+    logic [GSHARE_INDEX_WIDTH-1:0] gshare_history;
+    logic gshare_predicted_taken;
+    logic bimodal_predicted_taken;
+    logic tournament_predicted_taken;
+    logic tournament_branch_predicted;
+    logic btb_hit;
+    logic [AWIDTH-1:0] btb_target;
+    logic btb_update_enable;
+    logic gshare_update_enable;
+    logic gshare_actual_taken;
+    logic [GSHARE_INDEX_WIDTH-1:0] gshare_lookup_index;
+    logic [GSHARE_INDEX_WIDTH-1:0] ifid_prediction_index;
+    logic [GSHARE_INDEX_WIDTH-1:0] idex_prediction_index;
+    logic ifid_bimodal_taken, ifid_gshare_taken;
+    logic idex_bimodal_taken, idex_gshare_taken;
+    logic [AWIDTH-1:0] ifid_predicted_next_pc;
+    logic [AWIDTH-1:0] idex_predicted_next_pc;
+    logic [AWIDTH-1:0] f_predicted_next_pc;
+    logic [DWIDTH-1:0] f_imm;
+    logic [AWIDTH-1:0] f_branch_target;
+    logic [AWIDTH-1:0] e_actual_next_pc;
     logic [4:0] d_rs1, d_rs2;
     logic [4:0] idex_rd;
     logic       idex_regwren;
@@ -53,6 +81,7 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
                 ((idex_rd == d_rs1) || (idex_rd == d_rs2));
 
     // stall and flush logic instantiation
+    // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
         .hazard_i(hazard),
         .br_jump_i(recover),
@@ -61,40 +90,51 @@ assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
         .flush_o(flush)
     );
 
-    // fetch instantiation
-    fetch #(
-    .AWIDTH(32),
-    .DWIDTH(32),
-    .BASEADDR(32'h01000000)
-) fetch1 (
-    .clk(clk),
-    .rst(reset),
-    .next_pc_i(recover ? actual_next_pc : predicted_next_pc),
-    .pc_en_i(pc_en),
-    .predicted_next_pc_o(predicted_next_pc),
-    .pc_o(pc),
-    .insn_o()
-);
 assign f_pc = pc;
+
+    // Predict the instruction currently in Fetch, using its own PC and immediate.
+    igen #(.DWIDTH(DWIDTH)) fetch_igen (
+        .opcode_i(f_insn[6:0]),
+        .insn_i(f_insn),
+        .imm_o(f_imm)
+    );
+    assign f_branch_target = f_pc + f_imm;
 
     // ---------- DECODE STAGE ---------- //
     // IF/ID pipeline registers
-logic [AWIDTH-1:0] ifid_pc, ifid_pred_next_pc;
-logic ifid_valid;
+logic [AWIDTH-1:0] ifid_pc;
 logic [DWIDTH-1:0] ifid_insn;
+logic ifid_valid;
 
 always_ff @(posedge clk) begin
-    if (reset || flush) begin
-        ifid_valid        <= 1'b0;
-        ifid_pred_next_pc <= '0;
-        ifid_pc           <= '0;
-        ifid_insn         <= `NOP;
+    if (reset) begin
+        ifid_valid <= 1'b0;
+        ifid_pc   <= '0;
+        ifid_insn <= `NOP;
+        ifid_predicted_next_pc <= '0;
+        ifid_prediction_index <= '0;
+        ifid_bimodal_taken <= 1'b0;
+        ifid_gshare_taken <= 1'b0;
+    end
+    else if (flush) begin
+        // Throw away instruction fetched on wrong path
+        ifid_valid <= 1'b0;
+        ifid_pc   <= '0;
+        ifid_insn <= `NOP;
+        ifid_predicted_next_pc <= '0;
+        ifid_prediction_index <= '0;
+        ifid_bimodal_taken <= 1'b0;
+        ifid_gshare_taken <= 1'b0;
     end
     else if (!stall) begin
-        ifid_valid        <= 1'b1;
-        ifid_pred_next_pc <= predicted_next_pc;
+        // Normal pipeline advance
+        ifid_valid <= 1'b1;
         ifid_pc   <= pc;
         ifid_insn <= f_insn;
+        ifid_predicted_next_pc <= f_predicted_next_pc;
+        ifid_prediction_index <= gshare_lookup_index;
+        ifid_bimodal_taken <= bimodal_predicted_taken;
+        ifid_gshare_taken <= gshare_predicted_taken;
     end
     // If stall == 1, keep the existing IF/ID values
 end
@@ -179,9 +219,25 @@ end
         .wbsel_o(c_wbsel),
         .alusel_o(c_alusel)
     );
+
+    // fetch instantiation
+    fetch #(
+    .AWIDTH(32),
+    .DWIDTH(32),
+    .BASEADDR(32'h01000000)
+) fetch1 (
+    .clk(clk),
+    .rst(reset),
+    .next_pc_i(recover ? actual_next_pc : f_predicted_next_pc),
+    .predicted_target_i(btb_target),
+    .pc_en_i(pc_en),
+    .predicted_branch_i(tournament_branch_predicted),
+    .pc_o(pc),
+    .predicted_next_pc_o(f_predicted_next_pc),
+    .insn_o()
+);
 	// ID/EX pipeline registers
-	logic [AWIDTH-1:0] idex_pc, idex_pred_next_pc;
-    logic idex_valid;
+	logic [AWIDTH-1:0] idex_pc;
 	logic [DWIDTH-1:0] idex_imm;
 	logic [DWIDTH-1:0] idex_rs1data, idex_rs2data;
     logic [4:0] idex_rs1, idex_rs2;
@@ -204,11 +260,79 @@ end
 	logic [1:0] idex_wbsel;
 	logic [3:0] idex_alusel;
 
+    // gshare predictor: use the lower PC bits XORed with the global history to
+    // index a 2-bit saturating counter table, while updating on resolved branches.
+    gshare #(
+        .INDEX_WIDTH(GSHARE_INDEX_WIDTH)
+    ) gshare_predictor (
+        .clk(clk),
+        .reset(reset),
+        .pc_i(pc[GSHARE_INDEX_WIDTH+1:2]),
+        .predict_taken_o(gshare_predicted_taken),
+        .lookup_index_o(gshare_lookup_index),
+        .update_enable_i(gshare_update_enable),
+        .update_index_i(idex_prediction_index),
+        .actual_taken_i(gshare_actual_taken),
+        .history_o(gshare_history)
+    );
+
+    // Bimodal direction predictor.
+    bimodal #(
+        .AWIDTH(AWIDTH),
+        .ENTRIES(256)
+    ) bimodal_predictor (
+        .clk(clk),
+        .rst(reset),
+        .lookup_pc_i(pc),
+        .predict_taken_o(bimodal_predicted_taken),
+        .update_en_i(gshare_update_enable),
+        .update_pc_i(idex_pc),
+        .actual_taken_i(gshare_actual_taken)
+    );
+
+    // Direct-mapped Branch Target Buffer.
+    assign btb_update_enable =
+        gshare_update_enable && gshare_actual_taken;
+
+    btb #(
+        .AWIDTH(AWIDTH),
+        .ENTRIES(256)
+    ) branch_target_buffer (
+        .clk(clk),
+        .rst(reset),
+        .lookup_pc_i(pc),
+        .hit_o(btb_hit),
+        .target_o(btb_target),
+        .update_en_i(btb_update_enable),
+        .update_pc_i(idex_pc),
+        .update_target_i(e_res)
+    );
+
+    // Tournament chooser selects Bimodal or Gshare direction.
+    predictor #(
+        .AWIDTH(AWIDTH)
+    ) tournament_chooser (
+        .clk(clk),
+        .rst(reset),
+        .lookup_pc_i(pc),
+        .bimodal_taken_i(bimodal_predicted_taken),
+        .gshare_taken_i(gshare_predicted_taken),
+        .predicted_taken_o(tournament_predicted_taken),
+        .update_valid_i(gshare_update_enable),
+        .update_pc_i(idex_pc),
+        .update_bimodal_taken_i(idex_bimodal_taken),
+        .update_gshare_taken_i(idex_gshare_taken),
+        .actual_taken_i(gshare_actual_taken)
+    );
+
 	always_ff @(posedge clk) begin
     if (reset || stall || flush) begin
-        idex_valid        <= 1'b0;
-        idex_pred_next_pc <= '0;
+        idex_valid   <= 1'b0;
         idex_pc      <= '0;
+        idex_predicted_next_pc <= '0;
+        idex_prediction_index <= '0;
+        idex_bimodal_taken <= 1'b0;
+        idex_gshare_taken <= 1'b0;
         idex_imm     <= '0;
         idex_rs1 <= '0;
         idex_rs2 <= '0;
@@ -228,9 +352,12 @@ end
         idex_alusel  <= `ALU_NOP;
     end
     else begin
-        idex_valid        <= ifid_valid;
-        idex_pred_next_pc <= ifid_pred_next_pc;
+        idex_valid   <= ifid_valid;
         idex_pc      <= d_pc;
+        idex_predicted_next_pc <= ifid_predicted_next_pc;
+        idex_prediction_index <= ifid_prediction_index;
+        idex_bimodal_taken <= ifid_bimodal_taken;
+        idex_gshare_taken <= ifid_gshare_taken;
         idex_imm     <= d_imm;
         idex_rs1 <= d_rs1;
         idex_rs2 <= d_rs2;
@@ -254,17 +381,30 @@ end
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B;
     logic e_brtaken;
-    assign jump_branch =
-(idex_opcode == `J_TYPE) ||
-(idex_opcode == `I_TYPE_JALR) ||
-((idex_opcode == `B_TYPE) && e_brtaken);
+    assign gshare_update_enable =
+        idex_valid && (idex_opcode == `B_TYPE) && !reset;
 
-    // JALR clears bit zero of the computed target
+    assign gshare_actual_taken = e_brtaken;
+
+    assign tournament_branch_predicted =
+        (f_insn[6:0] == `B_TYPE) &&
+        tournament_predicted_taken &&
+        btb_hit;
+    // Determine whether the resolved instruction actually changes control flow.
+    assign jump_branch =
+        (idex_opcode == `J_TYPE) ||
+        (idex_opcode == `I_TYPE_JALR) ||
+        ((idex_opcode == `B_TYPE) && e_brtaken);
+
+    // JALR requires bit zero of its resolved target to be cleared.
     logic [AWIDTH-1:0] resolved_target;
-    assign resolved_target = (idex_opcode == `I_TYPE_JALR)
-                           ? {e_res[AWIDTH-1:1], 1'b0} : e_res;
+    assign resolved_target = (idex_opcode == `I_TYPE_JALR) ?
+                             {e_res[AWIDTH-1:1], 1'b0} : e_res;
+
+    // Compare the prediction made in Fetch against the result resolved in EX.
     assign actual_next_pc = jump_branch ? resolved_target : idex_pc + 32'd4;
-    assign recover = idex_valid && (idex_pred_next_pc != actual_next_pc);
+    assign recover = idex_valid &&
+                     (idex_predicted_next_pc != actual_next_pc);
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
 //                         alu_A, mux_B, alu_B
@@ -329,6 +469,8 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 
 	always_ff @(posedge clk) begin
 	    if (reset) begin
+        exmem_pc      <= '0;
+        exmem_imm     <= '0;
 		exmem_res     <= '0;
 		exmem_rs2data <= '0;
 		exmem_funct3  <= '0;
