@@ -37,31 +37,40 @@ def main():
                        *sorted((ROOT/'code').glob('*.sv'))])
         def bne(a, b, offset):
             return beq(a, b, offset) | (1 << 12)
-        # name, program, registers, training count, seeded taken, NT recovery,
-        # correct-taken prediction, load-use stalls
+        # name, program, registers, conditional-branch training count,
+        # require NT recovery, require correct-taken prediction, load-use stalls.
+        # Warm scenarios populate counters and BTB using actual branch execution.
         cases = [
             ('cold-taken-wrong-path-store',
              [lui(5,BASE), addi(6,0,99), beq(0,0,12), store(5,6,0x800),
-              beq(0,0,8), load(7,5,0x800)], {5:BASE,6:99,7:21}, 1,0,0,0,0),
+              beq(0,0,8), load(7,5,0x800)], {5:BASE,6:99,7:21},1,0,0,0),
             ('trained-not-taken-recovery',
-             [bne(0,0,8), addi(5,0,7), addi(6,0,9)], {5:7,6:9},1,1,1,0,0),
+             [addi(5,0,3), addi(5,5,-1), bne(5,0,-4), addi(6,0,7), addi(7,0,9)],
+             {6:7,7:9},3,1,1,0),
             ('trained-loop-exit',
              [addi(5,0,20), addi(5,5,-1), bne(5,0,-4), addi(6,0,7)],
-             {6:7},20,1,1,1,0),
-            ('cold-loop-learning',
-             [addi(5,0,20), addi(5,5,-1), bne(5,0,-4), addi(6,0,7)],
-             {6:7},20,0,1,1,0),
+             {6:7},20,1,1,0),
+            ('alternating-branch-history',
+             [addi(5,0,16), addi(6,0,0), addi(7,0,0),
+              addi(6,6,1) ^ (4 << 12), beq(6,0,8), addi(7,7,1),
+              addi(5,5,-1), bne(5,0,-16), addi(8,0,9)],
+             {7:8,8:9},32,1,1,0),
             ('load-branch-metadata-hold',
-             [lui(5,BASE), load(6,5,0x800), bne(6,6,12), addi(7,0,7), addi(8,0,9)],
-             {5:BASE,6:21,7:7,8:9},1,1,1,0,1),
+             [lui(5,BASE), addi(6,0,3), store(5,6,0x400),
+              load(6,5,0x400), bne(6,0,12), addi(7,0,7), jal(0,16),
+              addi(6,6,-1), store(5,6,0x400), jal(0,-24), addi(8,0,9)],
+             {5:BASE,7:7,8:9},4,1,1,4),
             ('back-to-back-resolved-branches',
-             [beq(0,0,8), addi(5,0,99), bne(0,0,8), addi(6,0,9), addi(7,0,11)],
-             {6:9,7:11},2,1,1,1,0),
+             [addi(5,0,3), beq(0,0,8), addi(6,0,99), bne(5,0,12),
+              addi(7,0,7), jal(0,12), addi(5,5,-1), jal(0,-24), addi(8,0,9)],
+             {7:7,8:9},8,1,1,0),
             ('recovery-squashes-wrong-path-jump',
-             [bne(0,0,12), addi(5,0,7), jal(0,16), jal(8,8), addi(9,0,99),
-              NOP, addi(6,0,9)], {5:7,6:9},1,1,1,0,0),
+             [addi(5,0,3), bne(5,0,12), addi(6,0,7), jal(0,24),
+              jal(8,8), addi(9,0,99), addi(5,5,-1), addi(8,0,77),
+              jal(0,-28), addi(7,0,9)],
+             {6:7,7:9,8:77},4,1,1,0),
         ]
-        for name, program, changes, trains, seed, nt, correct, stalls in cases:
+        for name, program, changes, trains, nt, correct, stalls in cases:
             words = [NOP] * 1000
             words[:len(program)] = program
             words[0x800//4] = 21
@@ -73,7 +82,7 @@ def main():
             image.write_text(''.join(f'{x:08x}\n' for x in words))
             registers.write_text(''.join(f'{x:08x}\n' for x in expected))
             result = run([str(binary), f'+MEM_PATH={image}', f'+EXPECTED={registers}',
-                          f'+TRAINS={trains}', f'+SEED_TAKEN={seed}', f'+NT_RECOVERY={nt}',
+                          f'+TRAINS={trains}', f'+NT_RECOVERY={nt}',
                           f'+CORRECT_TAKEN={correct}', f'+STALLS={stalls}'])
             print(name + ': ' + next(line for line in result.stdout.splitlines()
                                     if line.startswith('PASS')))

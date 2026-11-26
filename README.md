@@ -55,6 +55,16 @@ Open a terminal and execute the following:
   If you want to run all the benchmarks in a directory, do not include the `TEST` command line argument
 
 ## Step 4: Testing the code
+
+### Supplied pipeline regression programs
+
+Run `python3 verif/run_pipeline_checks.py --all` or
+`make -C verif run-all TEST_DIR=pipeline_tests`.
+For one program, use `make -C verif run TEST_DIR=pipeline_tests TEST=load-use-stall`.
+The runner uses `verif/pipeline_expectations.json` to check all registers and
+specified RAM words after an accepted ECALL reaches Writeback. Each program has
+its own expected results; these tests do not use `x1 == 1` as a universal marker.
+
 ------------------------------------
 - You **must** write your own testbenches (TB) to test your design. A sample TB is available for you to extend in `verif/template_tb.sv`.
 - I strongly suggest first checking your logic using custom TBs and corresponding waveforms using gtkwave and then running the sample benchmarks in `verif/tests`

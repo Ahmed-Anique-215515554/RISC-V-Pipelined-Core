@@ -5,7 +5,7 @@ module gshare_pipeline_tb;
     logic [31:0] expected [0:31];
     string expected_path;
     int trains = 0, nt_recoveries = 0, correct_taken = 0, stalls = 0;
-    int expected_trains, seed_taken, require_nt_recovery, require_correct_taken, expected_stalls;
+    int expected_trains, require_nt_recovery, require_correct_taken, expected_stalls;
     rv_core dut (.clk(clk), .reset(reset), .busy(busy));
     always #5 clk = ~clk;
 
@@ -28,7 +28,7 @@ module gshare_pipeline_tb;
         predicted_pc = dut.f_predicted_next_pc;
         decode_pc = dut.ifid_predicted_next_pc;
         hold_pc = dut.pc;
-        target = dut.e_actual_next_pc;
+        target = dut.actual_next_pc;
         if (!was_reset) begin
             if (lookup_index !== (dut.pc[9:2] ^ history_before))
                 $fatal(1, "Fetch index mismatch");
@@ -68,7 +68,6 @@ module gshare_pipeline_tb;
     initial begin
         if (!$value$plusargs("EXPECTED=%s", expected_path) ||
             !$value$plusargs("TRAINS=%d", expected_trains) ||
-            !$value$plusargs("SEED_TAKEN=%d", seed_taken) ||
             !$value$plusargs("NT_RECOVERY=%d", require_nt_recovery) ||
             !$value$plusargs("CORRECT_TAKEN=%d", require_correct_taken) ||
             !$value$plusargs("STALLS=%d", expected_stalls))
@@ -76,11 +75,7 @@ module gshare_pipeline_tb;
         $readmemh(expected_path, expected);
         repeat (2) @(negedge clk);
         #1;
-        // Seed a legal trained PHT state to exercise recovery without long warmup.
-        if (seed_taken != 0) begin
-            for (int i = 0; i < 256; i++)
-                dut.gshare_predictor.pht_table.counters[i] = 2'b11;
-        end
+        // Each program trains the integrated predictors and BTB naturally.
         reset = 0;
         repeat (180) @(negedge clk);
         #1;

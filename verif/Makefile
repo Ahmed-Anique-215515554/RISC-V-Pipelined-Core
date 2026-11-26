@@ -1,3 +1,20 @@
+# Pipeline checks use the Python runner before any legacy Make path lists
+# are evaluated. Invoke with make -C verif so CURDIR is the verification folder.
+# Quoting CURDIR preserves spaces such as the one in "EECS 4201".
+ifneq ($(filter pipeline_tests pipeline_tests/,$(TEST_DIR)),)
+.PHONY: all run run-all sim sim-all help
+all run-all sim-all:
+	@python3 "$(CURDIR)/run_pipeline_checks.py" --all
+
+run sim:
+	@python3 "$(CURDIR)/run_pipeline_checks.py" $(if $(TEST),--test "$(TEST)",--all)
+
+help:
+	@echo 'Pipeline tests: make -C verif run-all TEST_DIR=pipeline_tests'
+	@echo 'One program: make -C verif run TEST_DIR=pipeline_tests TEST=load-use-stall'
+
+else
+
 # ==============================================================================
 # RISC-V VERIFICATION MAKEFILE (.x Files Only)
 # ==============================================================================
@@ -35,12 +52,6 @@ LINE_COUNT := $(strip $(shell [ -f "$(FULL_PATH)" ] && grep -c '[^[:space:]]' "$
 
 # Automatically collect all .sv files in design/code/
 DESIGN_SRCS := $(wildcard $(DESIGN_DIR)/*.sv)
-
-# Automatically inspect hut.sv for signals before compiling
-HAS_STALL := $(shell grep -E -q '\bstall\b'  path/to/hut.sv && echo "-DHAS_STALL_SIGNAL")
-HAS_FLUSH := $(shell grep -E -q '\bflush\b'  path/to/hut.sv && echo "-DHAS_FLUSH_SIGNAL")
-
-EXTRA_FLAGS += $(HAS_FLUSH) $(HAS_STALL)
 
 .PHONY: all clean help run run-all sim sim-all $(SIM_DIR)
 
@@ -218,3 +229,5 @@ help:
 	@echo "  make sim TEST_DIR=<folder_name> TEST=<name>    (Runs tests/<folder_name>/<name>.x)"
 	@echo "  make clean                                     (Deletes obj_dir, Sim, results, and wave outputs)"
 	@echo ""
+
+endif

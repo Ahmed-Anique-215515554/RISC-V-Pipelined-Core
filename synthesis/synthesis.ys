@@ -12,6 +12,9 @@ read_slang -Icode -D MEM_DEPTH=1048576 -D SYNTHESIS \
     code/fetch.sv \
     code/pht.sv \
     code/gshare.sv \
+    code/bimodal.sv \
+    code/btb.sv \
+    code/predictor.sv \
     code/igen.sv \
     code/main_memory.sv \
     code/memory.sv \
