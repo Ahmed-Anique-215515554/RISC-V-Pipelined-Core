@@ -10,6 +10,13 @@ module tournament_benchmark_tb;
     logic btb_hit_d = 0, btb_hit_e = 0;
     logic [31:0] target_d = 0, target_e = 0;
     logic selected_taken, expected_fetch_taken;
+    // Count real instructions entering Writeback, including program NOPs and
+    // the terminal ECALL. Pipeline bubbles and flushed instructions do not count.
+    typedef enum logic [1:0] {INSTRUCTION, FILL, STALL, FLUSH} bubble_kind_t;
+    bubble_kind_t bubble_d = FILL, bubble_e = FILL, bubble_mem = FILL, bubble_wb = FILL;
+    logic valid_mem = 0, valid_wb = 0;
+    int retired_instructions = 0;
+    int fill_bubble_cycles = 0, stall_bubble_cycles = 0, flush_bubble_cycles = 0;
     logic [31:0] expected [0:31];
     string expected_path;
     int mode = 3; // 0: static NT, 1: bimodal, 2: gshare, 3: tournament
@@ -17,7 +24,7 @@ module tournament_benchmark_tb;
     int branches = 0, taken = 0, direction_misses = 0, recoveries = 0;
     int effective_misses = 0, btb_misses = 0;
     int pattern_branches = 0, pattern_misses = 0, pattern_recoveries = 0;
-    int expected_branches, expected_taken, expected_pattern_branches;
+    int expected_branches, expected_taken, expected_pattern_branches, expected_retired;
     localparam logic [31:0] PATTERN_BRANCH_PC = 32'h01000018;
     rv_core dut (.clk(clk), .reset(reset), .busy(busy));
     always #5 clk = ~clk;
@@ -38,7 +45,8 @@ module tournament_benchmark_tb;
             !$value$plusargs("MODE=%d", mode) ||
             !$value$plusargs("BRANCHES=%d", expected_branches) ||
             !$value$plusargs("TAKEN=%d", expected_taken) ||
-            !$value$plusargs("PATTERN_BRANCHES=%d", expected_pattern_branches))
+            !$value$plusargs("PATTERN_BRANCHES=%d", expected_pattern_branches) ||
+            !$value$plusargs("RETIRED=%d", expected_retired))
             $fatal(1, "Missing benchmark arguments");
         if (mode < 0 || mode > 3) $fatal(1, "Unknown prediction mode");
         $readmemh(expected_path, expected);
@@ -67,7 +75,19 @@ module tournament_benchmark_tb;
             btb_hit_e <= 0;
             target_d <= 0;
             target_e <= 0;
+            valid_mem <= 0;
+            valid_wb <= 0;
+            bubble_d <= FILL;
+            bubble_e <= FILL;
+            bubble_mem <= FILL;
+            bubble_wb <= FILL;
         end else begin
+            // Memory and Writeback always advance. Decode holds on a stall;
+            // Execute receives a stall bubble. Recovery clears Decode and Execute.
+            valid_mem <= dut.idex_valid;
+            valid_wb <= valid_mem;
+            bubble_mem <= bubble_e;
+            bubble_wb <= bubble_mem;
             // Check the override continuously, including after predictor updates.
             if (dut.tournament_branch_predicted !== expected_fetch_taken ||
                 dut.f_predicted_next_pc !==
@@ -75,6 +95,8 @@ module tournament_benchmark_tb;
                 $fatal(1, "Prediction mode did not steer Fetch correctly");
             // Shadow lookup metadata with the same holds and bubbles as the core.
             if (dut.flush) begin
+                bubble_d <= FLUSH;
+                bubble_e <= FLUSH;
                 raw_taken_d <= 0;
                 raw_taken_e <= 0;
                 effective_taken_d <= 0;
@@ -84,11 +106,14 @@ module tournament_benchmark_tb;
                 target_d <= 0;
                 target_e <= 0;
             end else if (dut.stall) begin
+                bubble_e <= STALL;
                 raw_taken_e <= 0;
                 effective_taken_e <= 0;
                 btb_hit_e <= 0;
                 target_e <= 0;
             end else begin
+                bubble_d <= INSTRUCTION;
+                bubble_e <= bubble_d;
                 raw_taken_d <= selected_taken;
                 raw_taken_e <= raw_taken_d;
                 effective_taken_d <= dut.tournament_branch_predicted;
@@ -131,7 +156,23 @@ module tournament_benchmark_tb;
                 end
             end
             #1;
+            if (dut.ifid_valid !== (bubble_d == INSTRUCTION) ||
+                dut.idex_valid !== (bubble_e == INSTRUCTION) ||
+                valid_wb !== (bubble_wb == INSTRUCTION))
+                $fatal(1, "Performance monitor lost instruction/bubble alignment");
+            if (valid_wb) retired_instructions++;
+            else begin
+                case (bubble_wb)
+                    FILL: fill_bubble_cycles++;
+                    STALL: stall_bubble_cycles++;
+                    FLUSH: flush_bubble_cycles++;
+                    default: $fatal(1, "Invalid Writeback slot has no bubble reason");
+                endcase
+            end
             if (ecall_wb) begin
+                if (!valid_wb || retired_instructions != expected_retired)
+                    $fatal(1, "Retired instruction count expected=%0d actual=%0d",
+                           expected_retired, retired_instructions);
                 for (int i = 0; i < 32; i++) begin
                     if (dut.register_file1.x[i] !== expected[i])
                         $fatal(1, "x%0d expected=%h actual=%h", i,
@@ -142,8 +183,19 @@ module tournament_benchmark_tb;
                     $fatal(1, "Unexpected branch execution counts");
                 if (recoveries != effective_misses || redirects != recoveries)
                     $fatal(1, "Effective-direction/recovery accounting disagrees");
-                $display("RESULT cycles=%0d stalls=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d",
-                         cycles, stalls, redirects, branches, taken, direction_misses,
+                // These programs have only NOPs after their final ECALL, so no
+                // younger stall/recovery can extend beyond the measurement window.
+                if (cycles != retired_instructions + fill_bubble_cycles +
+                              stall_bubble_cycles + flush_bubble_cycles ||
+                    fill_bubble_cycles != 3 || stall_bubble_cycles != stalls ||
+                    flush_bubble_cycles != 2 * redirects)
+                    $fatal(1, "Cycle accounting mismatch: cycles=%0d retired=%0d fill=%0d stall=%0d flush=%0d",
+                           cycles, retired_instructions, fill_bubble_cycles,
+                           stall_bubble_cycles, flush_bubble_cycles);
+                $display("RESULT cycles=%0d retired_instructions=%0d stalls=%0d stall_bubble_cycles=%0d flush_cycles=%0d flush_bubble_cycles=%0d fill_bubble_cycles=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d",
+                         cycles, retired_instructions, stalls, stall_bubble_cycles,
+                         redirects, flush_bubble_cycles, fill_bubble_cycles,
+                         redirects, branches, taken, direction_misses,
                          recoveries, effective_misses, btb_misses, pattern_branches,
                          pattern_misses, pattern_recoveries);
                 $display("TOURNAMENT BENCHMARK PASS");
