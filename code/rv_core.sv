@@ -56,6 +56,7 @@ module rv_core #(
     logic [AWIDTH-1:0] f_branch_target;
     logic [AWIDTH-1:0] e_actual_next_pc;
     logic [4:0] d_rs1, d_rs2;
+    logic [6:0] d_opcode;
     logic [4:0] idex_rd;
     logic       idex_regwren;
     logic [4:0] exmem_rd;
@@ -75,10 +76,12 @@ module rv_core #(
     logic exmem_memren;
 
 
-// A load's data becomes available after Memory. Other dependencies
-// are resolved by the Execute and Writeback-to-Decode bypasses below.
+// Loads stall consumers that need the result in Execute. A store's rs2
+// value is consumed in Memory and can arrive through the WM bypass;
+// its rs1 address still has to be ready in Execute.
 assign hazard = idex_memren && idex_regwren && (idex_rd != 5'd0) &&
-                ((idex_rd == d_rs1) || (idex_rd == d_rs2));
+                ((idex_rd == d_rs1) ||
+                 ((idex_rd == d_rs2) && (d_opcode != `S_TYPE)));
 
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
@@ -139,7 +142,6 @@ always_ff @(posedge clk) begin
     // If stall == 1, keep the existing IF/ID values
 end
     // decode signals
-    logic [6:0] d_opcode;
     logic [4:0] d_rd;
 
     logic [6:0] d_funct7;
@@ -464,6 +466,7 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 );
 	// EX/MEM pipeline registers
     logic [DWIDTH-1:0] exmem_rs2data;
+    logic [4:0] exmem_rs2;
     logic [2:0] exmem_funct3;
     logic exmem_memwren;
 
@@ -473,6 +476,7 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
         exmem_imm     <= '0;
 		exmem_res     <= '0;
 		exmem_rs2data <= '0;
+        exmem_rs2     <= '0;
 		exmem_funct3  <= '0;
 		exmem_rd      <= '0;
 
@@ -484,6 +488,7 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 	    else begin
 		exmem_res     <= e_res;
 		exmem_rs2data <= forwarded_rs2;
+        exmem_rs2     <= idex_rs2;
 		exmem_pc      <= idex_pc;
 		exmem_imm     <= idex_imm;
 		exmem_funct3  <= idex_funct3;
@@ -502,7 +507,11 @@ assign alu_B = idex_rs2sel ? idex_imm : mux_B;
 
     // Read instruction from memory only if no reset.
     assign insn_en = 1'b1;
-    assign mem_data = exmem_rs2data;
+    // A load immediately before a store can deliver its data here without
+    // a stall. Keep the saved value when Writeback is not the store's source.
+    assign mem_data = (exmem_memwren && memwb_regwren &&
+                       (memwb_rd != 5'd0) && (memwb_rd == exmem_rs2)) ?
+                      wb_data : exmem_rs2data;
 
     // Memory instantiation
     memory #(
