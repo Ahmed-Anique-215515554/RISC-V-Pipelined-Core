@@ -65,6 +65,25 @@ The runner uses `verif/pipeline_expectations.json` to check all registers and
 specified RAM words after an accepted ECALL reaches Writeback. Each program has
 its own expected results; these tests do not use `x1 == 1` as a universal marker.
 
+### Integrated predictor performance comparisons
+
+Run `python3 verif/run_tournament_benchmarks.py --output tournament-results.json`.
+The runner first validates the counters with five hand-counted programs, then
+compares static not-taken, bimodal, gshare, and tournament prediction on six
+identical workloads. The same MX/WX/WM forwarding and BTB are used in every mode.
+
+CPI is cycles divided by valid instructions entering Writeback, including real
+NOPs and the final ECALL. Squashed instructions and inserted bubbles are excluded
+from the instruction count. The measurement includes three pipeline-fill cycles
+per run; aggregate CPI uses summed cycles divided by summed instructions.
+`stalls` and `flush_cycles` count asserted control-signal cycles, while
+`stall_bubble_cycles` and `flush_bubble_cycles` count lost Writeback instruction
+slots. These programs verify two flush bubbles per recovery and check that
+instructions, fill, stall bubbles, and flush bubbles account for every cycle.
+JSON results include the configuration, source fingerprints, counter checks,
+and measurements. These synthetic comparisons use 4 KiB simulated RAM and do
+not establish hardware clock speed, mapped area, or competition-suite results.
+
 ------------------------------------
 - You **must** write your own testbenches (TB) to test your design. A sample TB is available for you to extend in `verif/template_tb.sv`.
 - I strongly suggest first checking your logic using custom TBs and corresponding waveforms using gtkwave and then running the sample benchmarks in `verif/tests`
