@@ -12,7 +12,9 @@
 
 module rv_core #(
   parameter int AWIDTH = 32,
-  parameter int DWIDTH = 32
+  parameter int DWIDTH = 32,
+  parameter int GSHARE_INDEX_WIDTH = 8,
+  parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH
 )(
   input logic clk,
   input logic reset,
@@ -24,7 +26,12 @@ module rv_core #(
     //               that will feed into jump_branch_i port in fetch module.
     //               No changes are necessary in fetch logic (fetch.sv)
     // fetch signals
-    localparam int GSHARE_INDEX_WIDTH = 8;
+`ifndef SYNTHESIS
+    initial begin
+        if (GSHARE_INDEX_WIDTH < 1 || GSHARE_INDEX_WIDTH > AWIDTH - 2)
+            $fatal(1, "GSHARE_INDEX_WIDTH must fit the aligned PC index");
+    end
+`endif
 
     logic [AWIDTH-1:0] f_pc, pc;
     logic [DWIDTH-1:0] f_insn;
@@ -34,7 +41,7 @@ module rv_core #(
     logic [AWIDTH-1:0] actual_next_pc;
     logic idex_valid;
     logic hazard;
-    logic [GSHARE_INDEX_WIDTH-1:0] gshare_history;
+    logic [GSHARE_HISTORY_WIDTH-1:0] gshare_history;
     logic gshare_predicted_taken;
     logic bimodal_predicted_taken;
     logic tournament_predicted_taken;
@@ -265,7 +272,8 @@ end
     // gshare predictor: use the lower PC bits XORed with the global history to
     // index a 2-bit saturating counter table, while updating on resolved branches.
     gshare #(
-        .INDEX_WIDTH(GSHARE_INDEX_WIDTH)
+        .INDEX_WIDTH(GSHARE_INDEX_WIDTH),
+        .HISTORY_WIDTH(GSHARE_HISTORY_WIDTH)
     ) gshare_predictor (
         .clk(clk),
         .reset(reset),

@@ -105,6 +105,33 @@ static not-taken. `--require-slowdown` fails if tournament is not slower, while
 ordinary correctness checks remain mandatory in every run. `--seed` can replay
 other inputs, whose performance effect must be measured separately.
 
+### Independent gshare table-size and history-length evaluation
+
+The core exposes `GSHARE_INDEX_WIDTH` and `GSHARE_HISTORY_WIDTH`; the gshare
+module exposes `INDEX_WIDTH` and `HISTORY_WIDTH`. Defaults remain eight/eight,
+giving 256 PHT entries and an eight-bit GHR. Supported history lengths are
+one through the index width. Shorter histories are zero-extended into the XOR;
+the prediction-time index still travels through the pipeline for training.
+
+Run `python3 verif/run_gshare_checks.py` for eight reference-model configurations
+including history wraparound, zero-extension, saved-index training, reset, and
+disabled updates, followed by the existing predictor pipeline tests.
+Run `python3 verif/run_predictor_size_sweep.py --output predictor-size-results.json`
+for two controlled comparisons:
+
+- 64, 128, and 256 entries with history fixed at four bits.
+- Two, four, and eight history bits with table size fixed at 256 entries.
+
+Five unique configurations each run five counter checks and all four prediction
+modes on the six original workloads plus the negative workload: 140 comparisons
+and 25 counter checks. All inputs are generated once and replayed unchanged.
+Bimodal/BTB entries stay at 256 and chooser entries at 64. Static not-taken and
+bimodal results must remain identical across the gshare configurations.
+Positive-suite totals and negative-case results are reported separately.
+Gshare storage bits include PHT counters and the GHR, excluding pipeline metadata
+and other predictors; they do not measure mapped area or clock speed. The runner
+records results without changing the default hardware configuration.
+
 ------------------------------------
 - You **must** write your own testbenches (TB) to test your design. A sample TB is available for you to extend in `verif/template_tb.sv`.
 - I strongly suggest first checking your logic using custom TBs and corresponding waveforms using gtkwave and then running the sample benchmarks in `verif/tests`
