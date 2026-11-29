@@ -124,12 +124,13 @@ def counter_validation_cases():
 
 
 def simulate(binary, work, words, expected, mode, branches, taken,
-             pattern_branches, retired):
+             pattern_branches, retired, extra_args=()):
     (work/'program.hex').write_text(''.join(f'{x:08x}\n' for x in words))
     (work/'expected.hex').write_text(''.join(f'{x:08x}\n' for x in expected))
     result = run([str(binary), '+MEM_PATH=program.hex', '+EXPECTED=expected.hex',
                   f'+MODE={mode}', f'+BRANCHES={branches}', f'+TAKEN={taken}',
-                  f'+PATTERN_BRANCHES={pattern_branches}', f'+RETIRED={retired}'],
+                  f'+PATTERN_BRANCHES={pattern_branches}', f'+RETIRED={retired}',
+                  *extra_args],
                  work, timeout=30)
     match = re.search(r'^RESULT (.+)$', result.stdout, re.M)
     config_match = re.search(r'^CONFIG (.+)$', result.stdout, re.M)
@@ -141,6 +142,17 @@ def simulate(binary, work, words, expected, mode, branches, taken,
                re.findall(r'(\w+)=(\d+)', match.group(1))}
     metrics['cpi'] = metrics['cycles'] / metrics['retired_instructions']
     return actual_config, metrics
+
+
+def build_binary(work):
+    obj = work/'obj'
+    build = run(['verilator', '--binary', '--timing', '--timescale', '1ns/1ps',
+                 '--top-module', 'tournament_benchmark_tb', '-I'+str(ROOT/'code'),
+                 '-DMEM_DEPTH=4096', '--Mdir', str(obj),
+                 str(ROOT/'verif/tournament_benchmark_tb.sv'),
+                 *map(str, sorted((ROOT/'code').glob('*.sv')))], work)
+    print('Build diagnostics: ' + (build.stderr.strip() or 'none'), flush=True)
+    return obj/'Vtournament_benchmark_tb'
 
 
 def check_configuration(actual, expected):
@@ -177,14 +189,7 @@ def main():
     workloads = patterns(args.iterations)
     with tempfile.TemporaryDirectory(prefix='tournament-benchmarks-') as directory:
         work = Path(directory)
-        obj = work/'obj'
-        build = run(['verilator', '--binary', '--timing', '--timescale', '1ns/1ps',
-                     '--top-module', 'tournament_benchmark_tb', '-I'+str(ROOT/'code'),
-                     '-DMEM_DEPTH=4096', '--Mdir', str(obj),
-                     str(ROOT/'verif/tournament_benchmark_tb.sv'),
-                     *map(str, sorted((ROOT/'code').glob('*.sv')))], work)
-        print('Build diagnostics: ' + (build.stderr.strip() or 'none'), flush=True)
-        binary = obj/'Vtournament_benchmark_tb'
+        binary = build_binary(work)
         for name, words, expected, branches, taken, expected_metrics in counter_validation_cases():
             actual_config, metrics = simulate(
                 binary, work, words, expected, 0, branches, taken, 0,

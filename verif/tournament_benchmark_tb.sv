@@ -23,9 +23,12 @@ module tournament_benchmark_tb;
     int cycles = 0, stalls = 0, redirects = 0;
     int branches = 0, taken = 0, direction_misses = 0, recoveries = 0;
     int effective_misses = 0, btb_misses = 0;
+    int false_taken_recoveries = 0, false_not_taken_recoveries = 0;
     int pattern_branches = 0, pattern_misses = 0, pattern_recoveries = 0;
+    int pattern_false_taken_recoveries = 0, pattern_false_not_taken_recoveries = 0;
     int expected_branches, expected_taken, expected_pattern_branches, expected_retired;
-    localparam logic [31:0] PATTERN_BRANCH_PC = 32'h01000018;
+    logic [31:0] pattern_first_pc = 32'h01000018, pattern_last_pc = 32'h01000018;
+    int unsigned pattern_pc_stride = 16;
     rv_core dut (.clk(clk), .reset(reset), .busy(busy));
     always #5 clk = ~clk;
 
@@ -49,6 +52,13 @@ module tournament_benchmark_tb;
             !$value$plusargs("RETIRED=%d", expected_retired))
             $fatal(1, "Missing benchmark arguments");
         if (mode < 0 || mode > 3) $fatal(1, "Unknown prediction mode");
+        // Defaults preserve the original single pattern branch. Unrolled stress
+        // programs supply an inclusive range and stride for their pattern sites.
+        void'($value$plusargs("PATTERN_FIRST=%h", pattern_first_pc));
+        void'($value$plusargs("PATTERN_LAST=%h", pattern_last_pc));
+        void'($value$plusargs("PATTERN_STRIDE=%d", pattern_pc_stride));
+        if (pattern_pc_stride == 0 || pattern_first_pc > pattern_last_pc)
+            $fatal(1, "Invalid pattern-branch PC range");
         $readmemh(expected_path, expected);
         $display("CONFIG gshare_index_width=%0d gshare_entries=%0d ghr_bits=%0d bimodal_entries=%0d btb_entries=%0d chooser_entries=%0d",
                  $bits(dut.gshare_lookup_index), 2**$bits(dut.gshare_lookup_index),
@@ -148,11 +158,20 @@ module tournament_benchmark_tb;
                 if (raw_taken_e != dut.gshare_actual_taken) direction_misses++;
                 if (effective_taken_e != dut.gshare_actual_taken) effective_misses++;
                 if (!btb_hit_e) btb_misses++;
-                if (dut.recover) recoveries++;
-                if (dut.idex_pc == PATTERN_BRANCH_PC) begin
+                if (dut.recover) begin
+                    recoveries++;
+                    if (dut.gshare_actual_taken) false_not_taken_recoveries++;
+                    else false_taken_recoveries++;
+                end
+                if (dut.idex_pc >= pattern_first_pc && dut.idex_pc <= pattern_last_pc &&
+                    (dut.idex_pc - pattern_first_pc) % pattern_pc_stride == 0) begin
                     pattern_branches++;
                     if (raw_taken_e != dut.gshare_actual_taken) pattern_misses++;
-                    if (dut.recover) pattern_recoveries++;
+                    if (dut.recover) begin
+                        pattern_recoveries++;
+                        if (dut.gshare_actual_taken) pattern_false_not_taken_recoveries++;
+                        else pattern_false_taken_recoveries++;
+                    end
                 end
             end
             #1;
@@ -183,6 +202,10 @@ module tournament_benchmark_tb;
                     $fatal(1, "Unexpected branch execution counts");
                 if (recoveries != effective_misses || redirects != recoveries)
                     $fatal(1, "Effective-direction/recovery accounting disagrees");
+                if (recoveries != false_taken_recoveries + false_not_taken_recoveries ||
+                    pattern_recoveries != pattern_false_taken_recoveries +
+                                          pattern_false_not_taken_recoveries)
+                    $fatal(1, "Recovery-cause accounting disagrees");
                 // These programs have only NOPs after their final ECALL, so no
                 // younger stall/recovery can extend beyond the measurement window.
                 if (cycles != retired_instructions + fill_bubble_cycles +
@@ -192,12 +215,14 @@ module tournament_benchmark_tb;
                     $fatal(1, "Cycle accounting mismatch: cycles=%0d retired=%0d fill=%0d stall=%0d flush=%0d",
                            cycles, retired_instructions, fill_bubble_cycles,
                            stall_bubble_cycles, flush_bubble_cycles);
-                $display("RESULT cycles=%0d retired_instructions=%0d stalls=%0d stall_bubble_cycles=%0d flush_cycles=%0d flush_bubble_cycles=%0d fill_bubble_cycles=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d",
+                $display("RESULT cycles=%0d retired_instructions=%0d stalls=%0d stall_bubble_cycles=%0d flush_cycles=%0d flush_bubble_cycles=%0d fill_bubble_cycles=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d false_taken_recoveries=%0d false_not_taken_recoveries=%0d pattern_false_taken_recoveries=%0d pattern_false_not_taken_recoveries=%0d",
                          cycles, retired_instructions, stalls, stall_bubble_cycles,
                          redirects, flush_bubble_cycles, fill_bubble_cycles,
                          redirects, branches, taken, direction_misses,
                          recoveries, effective_misses, btb_misses, pattern_branches,
-                         pattern_misses, pattern_recoveries);
+                         pattern_misses, pattern_recoveries, false_taken_recoveries,
+                         false_not_taken_recoveries, pattern_false_taken_recoveries,
+                         pattern_false_not_taken_recoveries);
                 $display("TOURNAMENT BENCHMARK PASS");
                 $finish;
             end
