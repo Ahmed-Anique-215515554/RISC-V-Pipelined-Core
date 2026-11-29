@@ -84,6 +84,27 @@ JSON results include the configuration, source fingerprints, counter checks,
 and measurements. These synthetic comparisons use 4 KiB simulated RAM and do
 not establish hardware clock speed, mapped area, or competition-suite results.
 
+### Negative branch-prediction benchmark
+
+Run `python3 verif/run_negative_branch_benchmark.py --require-slowdown --output negative-branch-results.json`.
+This separate stress program uses a fixed xorshift32 input (seed `0x4201beef`,
+nominal taken probability 3/8), 64 unrolled pattern-branch sites, and eight loop
+iterations. Each mode executes the same 512 pattern branches and eight loop
+branches from reset. Unrolling limits the predictable loop's contribution so
+additional false-taken predictions can outweigh the recoveries avoided on taken
+branches. This is a deliberate negative case, not a representative workload or
+a claim of the absolute worst case. It leaves the original six-workload totals
+separate and directly comparable with earlier reports.
+
+The runner checks all registers, expected instruction/branch counts, and cycle
+accounting, and reports effective false-taken and false-not-taken recoveries.
+It verifies that extra cycles equal twice the change in recoveries. JSON output
+includes the seed, exact outcome bits, program-image hash, source fingerprints,
+configuration and all four modes. Positive `cycle_slowdown_pct` means worse than
+static not-taken. `--require-slowdown` fails if tournament is not slower, while
+ordinary correctness checks remain mandatory in every run. `--seed` can replay
+other inputs, whose performance effect must be measured separately.
+
 ------------------------------------
 - You **must** write your own testbenches (TB) to test your design. A sample TB is available for you to extend in `verif/template_tb.sv`.
 - I strongly suggest first checking your logic using custom TBs and corresponding waveforms using gtkwave and then running the sample benchmarks in `verif/tests`
