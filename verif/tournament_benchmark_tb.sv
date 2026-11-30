@@ -1,6 +1,9 @@
 // Compare direction predictors with the same pipeline and BTB.
 // Mode selection affects simulation only; all predictors still train normally.
-module tournament_benchmark_tb;
+module tournament_benchmark_tb #(
+    parameter int GSHARE_INDEX_WIDTH = 8,
+    parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH
+);
     timeunit 1ns;
     timeprecision 1ps;
     logic clk = 0, reset = 1, busy;
@@ -29,7 +32,9 @@ module tournament_benchmark_tb;
     int expected_branches, expected_taken, expected_pattern_branches, expected_retired;
     logic [31:0] pattern_first_pc = 32'h01000018, pattern_last_pc = 32'h01000018;
     int unsigned pattern_pc_stride = 16;
-    rv_core dut (.clk(clk), .reset(reset), .busy(busy));
+    rv_core #(.GSHARE_INDEX_WIDTH(GSHARE_INDEX_WIDTH),
+              .GSHARE_HISTORY_WIDTH(GSHARE_HISTORY_WIDTH)) dut (
+        .clk(clk), .reset(reset), .busy(busy));
     always #5 clk = ~clk;
 
     always_comb begin
@@ -60,10 +65,11 @@ module tournament_benchmark_tb;
         if (pattern_pc_stride == 0 || pattern_first_pc > pattern_last_pc)
             $fatal(1, "Invalid pattern-branch PC range");
         $readmemh(expected_path, expected);
-        $display("CONFIG gshare_index_width=%0d gshare_entries=%0d ghr_bits=%0d bimodal_entries=%0d btb_entries=%0d chooser_entries=%0d",
+        $display("CONFIG gshare_index_width=%0d gshare_entries=%0d ghr_bits=%0d bimodal_entries=%0d btb_entries=%0d chooser_entries=%0d gshare_state_bits=%0d",
                  $bits(dut.gshare_lookup_index), 2**$bits(dut.gshare_lookup_index),
                  $bits(dut.gshare_history), $size(dut.bimodal_predictor.counters),
-                 $bits(dut.branch_target_buffer.valid), $size(dut.tournament_chooser.preference));
+                 $bits(dut.branch_target_buffer.valid), $size(dut.tournament_chooser.preference),
+                 $bits(dut.gshare_predictor.pht_table.counters) + $bits(dut.gshare_history));
         // Keep the native tournament connection untouched in mode 3.
         // Other modes select a different direction but retain BTB-hit gating.
         if (mode != 3)

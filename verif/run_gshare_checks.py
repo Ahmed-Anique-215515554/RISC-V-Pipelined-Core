@@ -13,25 +13,29 @@ def run(command):
         raise SystemExit(result.stdout + result.stderr)
     return result
 
-def build(tmp, top, sources, width=None):
-    directory = tmp / (top + (str(width) if width else ''))
+def build(tmp, top, sources, width=None, history_width=None):
+    suffix = f'-i{width}-h{history_width}' if width is not None else ''
+    directory = tmp / (top + suffix)
     command = ['verilator', '--binary', '--timing', '-Wno-fatal', '--top-module', top,
                '--timescale', '1ns/1ps', '-I' + str(ROOT / 'code'), '-DMEM_DEPTH=4096',
                '--Mdir', str(directory)]
     if width:
         command += [f'-GINDEX_WIDTH={width}']
+    if history_width is not None:
+        command += [f'-GHISTORY_WIDTH={history_width}']
     result = run(command + list(map(str, sources)))
     # Warnings are visible even when Verilator exits successfully.
-    print(f'Build diagnostics, {top}' + (f' width {width}' if width else '') + ':',
-          result.stderr.strip() or 'none')
+    print(f'Build diagnostics, {top}' + (f' index {width} history {history_width}' if width else '') + ':',
+          result.stderr.strip() or 'none', flush=True)
     return directory / ('V' + top)
 
 def main():
     with tempfile.TemporaryDirectory(prefix='gshare-checks-') as directory:
         tmp = Path(directory)
-        for width in (6, 8):
+        for width, history_width in ((6, 6), (8, 8), (6, 1), (6, 4),
+                                     (7, 4), (8, 1), (8, 2), (8, 4)):
             binary = build(tmp, 'gshare_tb', [ROOT/'verif/gshare_tb.sv',
-                           ROOT/'code/gshare.sv', ROOT/'code/pht.sv'], width)
+                           ROOT/'code/gshare.sv', ROOT/'code/pht.sv'], width, history_width)
             print(run([str(binary)]).stdout.strip())
         binary = build(tmp, 'gshare_pipeline_tb', [ROOT/'verif/gshare_pipeline_tb.sv',
                        *sorted((ROOT/'code').glob('*.sv'))])

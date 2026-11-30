@@ -4,7 +4,8 @@
  * The PHT module owns the prediction counters.
  */
 module gshare #(
-    parameter int INDEX_WIDTH = 8
+    parameter int INDEX_WIDTH = 8,
+    parameter int HISTORY_WIDTH = INDEX_WIDTH
 ) (
     input logic clk,
     input logic reset,
@@ -16,13 +17,22 @@ module gshare #(
     input logic                   update_enable_i,
     input logic [INDEX_WIDTH-1:0] update_index_i,
     input logic                   actual_taken_i,
-    output logic [INDEX_WIDTH-1:0] history_o
+    output logic [HISTORY_WIDTH-1:0] history_o
 );
 
-    logic [INDEX_WIDTH-1:0] history_q;
+    logic [HISTORY_WIDTH-1:0] history_q;
     logic [INDEX_WIDTH-1:0] lookup_index;
 
-    assign lookup_index = pc_i ^ history_q;
+`ifndef SYNTHESIS
+    initial begin
+        if (INDEX_WIDTH < 1 || HISTORY_WIDTH < 1 || HISTORY_WIDTH > INDEX_WIDTH)
+            $fatal(1, "gshare requires 1 <= HISTORY_WIDTH <= INDEX_WIDTH");
+    end
+`endif
+
+    // Short histories occupy the low index bits; high bits are zero-extended.
+    // Table size and history length can vary independently without folding.
+    assign lookup_index = pc_i ^ INDEX_WIDTH'(history_q);
 
     // Return the exact lookup index so the pipeline can save it.
     assign lookup_index_o = lookup_index;
@@ -44,7 +54,7 @@ module gshare #(
             history_q <= '0;
         else if (update_enable_i)
             history_q <=
-                (history_q << 1) | INDEX_WIDTH'(actual_taken_i);
+                (history_q << 1) | HISTORY_WIDTH'(actual_taken_i);
     end
 
     assign history_o = history_q;
