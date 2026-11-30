@@ -56,6 +56,48 @@ Open a terminal and execute the following:
 
 ## Step 4: Testing the code
 
+
+### Complete Stage 4 verification
+
+Run `python3 verif/run_stage4_checks.py` to execute ten suites: PHT, bimodal and
+chooser components, BTB, gshare, forwarding, pipeline programs, reset, all supplied
+instruction benchmarks, the default tournament benchmarks and the negative case.
+Use `python3 verif/run_stage4_checks.py --include-studies` to include both size
+sweeps as well, for twelve suites in total. The negative benchmark must demonstrate
+the expected slowdown; ordinary architectural checks remain mandatory.
+
+Each run creates a fresh folder below `../stage4-verification-results/`. It saves
+one log per suite, benchmark JSON files and `summary.json`, including the source
+fingerprint, Git revision when available, tool versions, exit codes and timings.
+Existing results are preserved. The command stops on the first failure, timeout
+or interruption, exits nonzero, and marks remaining suites as `not_run`.
+Simulation and compile processes share the per-suite time limit (900 seconds by
+default); timed-out process groups are stopped.
+
+Options:
+
+- `--list` prints the selected suites without running them.
+- `--suite direction-components` runs just the bimodal/chooser tests; repeat
+  `--suite` to select more suites.
+- `--output-dir PATH` chooses the parent folder for new result folders.
+- `--timeout-seconds N` changes the maximum time per suite.
+
+The component tests can also be run directly with
+`python3 verif/run_direction_predictor_checks.py`. They verify both successful
+simulation completion and the testbench's pass marker.
+
+The GitHub workflow in `.github/workflows/stage4-verification.yml` runs all twelve
+suites on pull requests into `main`, pushes to `main`, and manual dispatch. It
+builds the fixed Verilator 5.050 release and uploads logs and JSON measurements
+on success or failure. References: [Verilator installation](https://verilator.org/guide/latest/install.html),
+[GitHub workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+A local pass does not establish that the hosted workflow has run successfully;
+check its result in GitHub after pushing the workflow.
+
+These commands cover simulation correctness and synthetic performance. Crimson
+synthesis/latch checks, full-size technology mapping/timing, and competition
+benchmark evaluation remain separate checks.
+
 ### Supplied pipeline regression programs
 
 Run `python3 verif/run_pipeline_checks.py --all` or
