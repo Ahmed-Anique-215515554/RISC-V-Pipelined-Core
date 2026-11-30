@@ -144,13 +144,15 @@ def simulate(binary, work, words, expected, mode, branches, taken,
     return actual_config, metrics
 
 
-def build_binary(work, gshare_index_width=None, gshare_history_width=None):
+def build_binary(work, gshare_index_width=None, gshare_history_width=None, btb_entries=None):
     obj = work/'obj'
     parameters = []
     if gshare_index_width is not None:
         parameters.append(f'-GGSHARE_INDEX_WIDTH={gshare_index_width}')
     if gshare_history_width is not None:
         parameters.append(f'-GGSHARE_HISTORY_WIDTH={gshare_history_width}')
+    if btb_entries is not None:
+        parameters.append(f'-GBTB_ENTRIES={btb_entries}')
     build = run(['verilator', '--binary', '--timing', '--timescale', '1ns/1ps',
                  '--top-module', 'tournament_benchmark_tb', '-I'+str(ROOT/'code'),
                  '-DMEM_DEPTH=4096', '--Mdir', str(obj), *parameters,

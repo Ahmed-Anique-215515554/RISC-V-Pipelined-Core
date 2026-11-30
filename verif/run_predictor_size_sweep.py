@@ -76,6 +76,7 @@ def expected_configuration(index_width, history_width):
         'ghr_bits': history_width,
         'bimodal_entries': 256, 'btb_entries': 256, 'chooser_entries': 64,
         'gshare_state_bits': 2 * (1 << index_width) + history_width,
+        'btb_tag_bits': 22, 'btb_state_bits': 256 * (1 + 22 + 32),
     }
 
 

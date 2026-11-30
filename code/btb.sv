@@ -33,6 +33,13 @@ module btb #(
     localparam int INDEX_BITS = $clog2(ENTRIES);
     localparam int TAG_BITS   = AWIDTH - INDEX_BITS - 2;
 
+`ifndef SYNTHESIS
+    initial begin
+        if (ENTRIES < 2 || (ENTRIES & (ENTRIES - 1)) != 0 || TAG_BITS < 1)
+            $fatal(1, "BTB ENTRIES must be a power of two >= 2 with at least one tag bit");
+    end
+`endif
+
     logic [ENTRIES-1:0] valid;
     logic [TAG_BITS-1:0] tags [0:ENTRIES-1];
     logic [AWIDTH-1:0] targets [0:ENTRIES-1];
@@ -75,6 +82,8 @@ module btb #(
             end
         end
         else if (update_en_i) begin
+            // One way per index: a different tag replaces this slot. There is
+            // no choice among ways, so an LRU policy is not applicable here.
             valid[update_index]   <= 1'b1;
             tags[update_index]    <= update_tag;
             targets[update_index] <= update_target_i;
