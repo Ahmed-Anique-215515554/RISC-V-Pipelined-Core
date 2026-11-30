@@ -132,6 +132,50 @@ Gshare storage bits include PHT counters and the GHR, excluding pipeline metadat
 and other predictors; they do not measure mapped area or clock speed. The runner
 records results without changing the default hardware configuration.
 
+
+### BTB capacity and direct-mapped replacement evaluation
+
+The core exposes `BTB_ENTRIES`, defaulting to 256. Use a power of two with at
+least two entries and one tag bit. The existing policy is direct mapped: each
+PC index has one slot, and a resolved taken conditional branch overwrites that
+slot's valid bit, tag and target. There is no choice of victim among ways and
+therefore no LRU state. This evaluation retains that policy and hardware default.
+
+Run `python3 verif/run_btb_checks.py` for the original seven tests, independent
+reference checks at 64/128/256 entries (2,916 total steps), and rejection of an
+invalid 96-entry configuration. Checks cover every slot, same-index tag
+replacement, target updates, independent lookup/update PCs, disabled writes and
+reset priority.
+
+Run `python3 verif/run_btb_size_sweep.py --output btb-size-results.json` to compare
+64/128/256 BTB entries with gshare fixed at 256 entries/eight history bits,
+bimodal at 256 and chooser at 64. MX/WX/WM forwarding remains enabled. Each size
+runs five counter checks and all four prediction modes on the six positive
+programs, the existing negative program and four branch-pair layouts: 132
+comparisons and 15 counter checks. Positive, negative and collision-stress
+results remain separate. Inputs are identical across configurations and modes.
+
+The pair layouts separate two repeatedly taken branch PCs by 64/256/512/1024
+bytes. A pair collides when its separation in words is a multiple of BTB entries.
+The runner checks hand-counted misses and replacements for this geometry; the
+full-core monitor also checks every Fetch lookup and taken-branch update against
+an independent model storing complete aligned PCs and targets. Static NT
+performance must stay unchanged across BTB sizes.
+
+A BTB miss is counted for any resolved conditional branch, even if direction
+was not-taken. An **empty miss** has an invalid slot at lookup; a **conflict miss**
+has a valid slot containing another PC. These labels do not distinguish capacity
+misses using a fully associative reference. A **target-miss recovery** requires
+actual taken, raw direction predicted taken, and a BTB miss; recoveries caused
+by a raw not-taken prediction are counted separately. Replacement counts refer
+to taken-branch updates that overwrite another PC.
+
+Storage cost includes valid/tag/32-bit-target bits only: 3,648/7,168/14,080 bits
+for 64/128/256 entries. It excludes pipeline metadata and logic and does not
+measure mapped area or timing. These synthetic layouts demonstrate collision
+sensitivity; they do not select a universally best capacity or establish
+competition-suite performance.
+
 ------------------------------------
 - You **must** write your own testbenches (TB) to test your design. A sample TB is available for you to extend in `verif/template_tb.sv`.
 - I strongly suggest first checking your logic using custom TBs and corresponding waveforms using gtkwave and then running the sample benchmarks in `verif/tests`

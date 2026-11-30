@@ -2,7 +2,8 @@
 // Mode selection affects simulation only; all predictors still train normally.
 module tournament_benchmark_tb #(
     parameter int GSHARE_INDEX_WIDTH = 8,
-    parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH
+    parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH,
+    parameter int BTB_ENTRIES = 256
 );
     timeunit 1ns;
     timeprecision 1ps;
@@ -11,6 +12,7 @@ module tournament_benchmark_tb #(
     logic raw_taken_d = 0, raw_taken_e = 0;
     logic effective_taken_d = 0, effective_taken_e = 0;
     logic btb_hit_d = 0, btb_hit_e = 0;
+    logic btb_entry_valid_d = 0, btb_entry_valid_e = 0;
     logic [31:0] target_d = 0, target_e = 0;
     logic selected_taken, expected_fetch_taken;
     // Count real instructions entering Writeback, including program NOPs and
@@ -26,6 +28,9 @@ module tournament_benchmark_tb #(
     int cycles = 0, stalls = 0, redirects = 0;
     int branches = 0, taken = 0, direction_misses = 0, recoveries = 0;
     int effective_misses = 0, btb_misses = 0;
+    int btb_empty_misses = 0, btb_conflict_misses = 0, btb_replacements = 0;
+    int direction_not_taken_recoveries = 0, target_miss_recoveries = 0;
+    int target_empty_recoveries = 0, target_conflict_recoveries = 0;
     int false_taken_recoveries = 0, false_not_taken_recoveries = 0;
     int pattern_branches = 0, pattern_misses = 0, pattern_recoveries = 0;
     int pattern_false_taken_recoveries = 0, pattern_false_not_taken_recoveries = 0;
@@ -33,8 +38,20 @@ module tournament_benchmark_tb #(
     logic [31:0] pattern_first_pc = 32'h01000018, pattern_last_pc = 32'h01000018;
     int unsigned pattern_pc_stride = 16;
     rv_core #(.GSHARE_INDEX_WIDTH(GSHARE_INDEX_WIDTH),
-              .GSHARE_HISTORY_WIDTH(GSHARE_HISTORY_WIDTH)) dut (
+              .GSHARE_HISTORY_WIDTH(GSHARE_HISTORY_WIDTH),
+              .BTB_ENTRIES(BTB_ENTRIES)) dut (
         .clk(clk), .reset(reset), .busy(busy));
+    // Independent direct-mapped reference: store the complete aligned PC,
+    // rather than reproducing the implementation's separate tag slices.
+    logic [BTB_ENTRIES-1:0] target_model_valid = '0;
+    logic [31:0] target_model_pc [0:BTB_ENTRIES-1];
+    logic [31:0] target_model_target [0:BTB_ENTRIES-1];
+    int unsigned target_model_fetch_index, target_model_update_index;
+    logic target_model_hit;
+    assign target_model_fetch_index = (dut.pc / 4) % BTB_ENTRIES;
+    assign target_model_update_index = (dut.idex_pc / 4) % BTB_ENTRIES;
+    assign target_model_hit = target_model_valid[target_model_fetch_index] &&
+                             target_model_pc[target_model_fetch_index] == (dut.pc & 32'hfffffffc);
     always #5 clk = ~clk;
 
     always_comb begin
@@ -65,11 +82,14 @@ module tournament_benchmark_tb #(
         if (pattern_pc_stride == 0 || pattern_first_pc > pattern_last_pc)
             $fatal(1, "Invalid pattern-branch PC range");
         $readmemh(expected_path, expected);
-        $display("CONFIG gshare_index_width=%0d gshare_entries=%0d ghr_bits=%0d bimodal_entries=%0d btb_entries=%0d chooser_entries=%0d gshare_state_bits=%0d",
+        $display("CONFIG gshare_index_width=%0d gshare_entries=%0d ghr_bits=%0d bimodal_entries=%0d btb_entries=%0d chooser_entries=%0d gshare_state_bits=%0d btb_tag_bits=%0d btb_state_bits=%0d",
                  $bits(dut.gshare_lookup_index), 2**$bits(dut.gshare_lookup_index),
                  $bits(dut.gshare_history), $size(dut.bimodal_predictor.counters),
                  $bits(dut.branch_target_buffer.valid), $size(dut.tournament_chooser.preference),
-                 $bits(dut.gshare_predictor.pht_table.counters) + $bits(dut.gshare_history));
+                 $bits(dut.gshare_predictor.pht_table.counters) + $bits(dut.gshare_history),
+                 $bits(dut.branch_target_buffer.tags[0]),
+                 $bits(dut.branch_target_buffer.valid) + $bits(dut.branch_target_buffer.tags) +
+                 $bits(dut.branch_target_buffer.targets));
         // Keep the native tournament connection untouched in mode 3.
         // Other modes select a different direction but retain BTB-hit gating.
         if (mode != 3)
@@ -89,6 +109,13 @@ module tournament_benchmark_tb #(
             effective_taken_e <= 0;
             btb_hit_d <= 0;
             btb_hit_e <= 0;
+            btb_entry_valid_d <= 0;
+            btb_entry_valid_e <= 0;
+            target_model_valid <= '0;
+            for (int i = 0; i < BTB_ENTRIES; i++) begin
+                target_model_pc[i] <= '0;
+                target_model_target[i] <= '0;
+            end
             target_d <= 0;
             target_e <= 0;
             valid_mem <= 0;
@@ -98,6 +125,19 @@ module tournament_benchmark_tb #(
             bubble_mem <= FILL;
             bubble_wb <= FILL;
         end else begin
+            if (dut.btb_hit !== target_model_hit || dut.btb_target !==
+                (target_model_hit ? target_model_target[target_model_fetch_index] : 32'd0))
+                $fatal(1, "BTB lookup disagrees with the replacement-policy reference");
+            if (dut.btb_update_enable !== (dut.gshare_update_enable && dut.gshare_actual_taken))
+                $fatal(1, "Unexpected BTB training enable");
+            if (dut.btb_update_enable) begin
+                if (target_model_valid[target_model_update_index] &&
+                    target_model_pc[target_model_update_index] != (dut.idex_pc & 32'hfffffffc))
+                    btb_replacements++;
+                target_model_valid[target_model_update_index] <= 1'b1;
+                target_model_pc[target_model_update_index] <= dut.idex_pc & 32'hfffffffc;
+                target_model_target[target_model_update_index] <= dut.idex_pc + dut.idex_imm;
+            end
             // Memory and Writeback always advance. Decode holds on a stall;
             // Execute receives a stall bubble. Recovery clears Decode and Execute.
             valid_mem <= dut.idex_valid;
@@ -119,6 +159,8 @@ module tournament_benchmark_tb #(
                 effective_taken_e <= 0;
                 btb_hit_d <= 0;
                 btb_hit_e <= 0;
+                btb_entry_valid_d <= 0;
+                btb_entry_valid_e <= 0;
                 target_d <= 0;
                 target_e <= 0;
             end else if (dut.stall) begin
@@ -126,6 +168,7 @@ module tournament_benchmark_tb #(
                 raw_taken_e <= 0;
                 effective_taken_e <= 0;
                 btb_hit_e <= 0;
+                btb_entry_valid_e <= 0;
                 target_e <= 0;
             end else begin
                 bubble_d <= INSTRUCTION;
@@ -136,6 +179,8 @@ module tournament_benchmark_tb #(
                 effective_taken_e <= effective_taken_d;
                 btb_hit_d <= dut.btb_hit;
                 btb_hit_e <= btb_hit_d;
+                btb_entry_valid_d <= target_model_valid[target_model_fetch_index];
+                btb_entry_valid_e <= btb_entry_valid_d;
                 target_d <= dut.btb_target;
                 target_e <= target_d;
             end
@@ -163,10 +208,22 @@ module tournament_benchmark_tb #(
                 if (dut.gshare_actual_taken) taken++;
                 if (raw_taken_e != dut.gshare_actual_taken) direction_misses++;
                 if (effective_taken_e != dut.gshare_actual_taken) effective_misses++;
-                if (!btb_hit_e) btb_misses++;
+                if (!btb_hit_e) begin
+                    btb_misses++;
+                    if (btb_entry_valid_e) btb_conflict_misses++;
+                    else btb_empty_misses++;
+                end
                 if (dut.recover) begin
                     recoveries++;
-                    if (dut.gshare_actual_taken) false_not_taken_recoveries++;
+                    if (dut.gshare_actual_taken) begin
+                        false_not_taken_recoveries++;
+                        if (!raw_taken_e) direction_not_taken_recoveries++;
+                        else if (!btb_hit_e) begin
+                            target_miss_recoveries++;
+                            if (btb_entry_valid_e) target_conflict_recoveries++;
+                            else target_empty_recoveries++;
+                        end else $fatal(1, "Unexpected taken-branch recovery with correct direction and target");
+                    end
                     else false_taken_recoveries++;
                 end
                 if (dut.idex_pc >= pattern_first_pc && dut.idex_pc <= pattern_last_pc &&
@@ -212,6 +269,10 @@ module tournament_benchmark_tb #(
                     pattern_recoveries != pattern_false_taken_recoveries +
                                           pattern_false_not_taken_recoveries)
                     $fatal(1, "Recovery-cause accounting disagrees");
+                if (btb_misses != btb_empty_misses + btb_conflict_misses ||
+                    target_miss_recoveries != target_empty_recoveries + target_conflict_recoveries ||
+                    false_not_taken_recoveries != direction_not_taken_recoveries + target_miss_recoveries)
+                    $fatal(1, "Direction/BTB recovery attribution disagrees");
                 // These programs have only NOPs after their final ECALL, so no
                 // younger stall/recovery can extend beyond the measurement window.
                 if (cycles != retired_instructions + fill_bubble_cycles +
@@ -221,14 +282,16 @@ module tournament_benchmark_tb #(
                     $fatal(1, "Cycle accounting mismatch: cycles=%0d retired=%0d fill=%0d stall=%0d flush=%0d",
                            cycles, retired_instructions, fill_bubble_cycles,
                            stall_bubble_cycles, flush_bubble_cycles);
-                $display("RESULT cycles=%0d retired_instructions=%0d stalls=%0d stall_bubble_cycles=%0d flush_cycles=%0d flush_bubble_cycles=%0d fill_bubble_cycles=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d false_taken_recoveries=%0d false_not_taken_recoveries=%0d pattern_false_taken_recoveries=%0d pattern_false_not_taken_recoveries=%0d",
+                $display("RESULT cycles=%0d retired_instructions=%0d stalls=%0d stall_bubble_cycles=%0d flush_cycles=%0d flush_bubble_cycles=%0d fill_bubble_cycles=%0d redirects=%0d branches=%0d taken=%0d direction_misses=%0d recoveries=%0d effective_misses=%0d btb_misses=%0d pattern_branches=%0d pattern_misses=%0d pattern_recoveries=%0d false_taken_recoveries=%0d false_not_taken_recoveries=%0d pattern_false_taken_recoveries=%0d pattern_false_not_taken_recoveries=%0d btb_empty_misses=%0d btb_conflict_misses=%0d btb_replacements=%0d direction_not_taken_recoveries=%0d target_miss_recoveries=%0d target_empty_recoveries=%0d target_conflict_recoveries=%0d",
                          cycles, retired_instructions, stalls, stall_bubble_cycles,
                          redirects, flush_bubble_cycles, fill_bubble_cycles,
                          redirects, branches, taken, direction_misses,
                          recoveries, effective_misses, btb_misses, pattern_branches,
                          pattern_misses, pattern_recoveries, false_taken_recoveries,
                          false_not_taken_recoveries, pattern_false_taken_recoveries,
-                         pattern_false_not_taken_recoveries);
+                         pattern_false_not_taken_recoveries, btb_empty_misses, btb_conflict_misses,
+                         btb_replacements, direction_not_taken_recoveries, target_miss_recoveries,
+                         target_empty_recoveries, target_conflict_recoveries);
                 $display("TOURNAMENT BENCHMARK PASS");
                 $finish;
             end

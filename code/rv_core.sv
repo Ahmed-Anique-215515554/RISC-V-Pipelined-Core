@@ -14,7 +14,8 @@ module rv_core #(
   parameter int AWIDTH = 32,
   parameter int DWIDTH = 32,
   parameter int GSHARE_INDEX_WIDTH = 8,
-  parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH
+  parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH,
+  parameter int BTB_ENTRIES = 256
 )(
   input logic clk,
   input logic reset,
@@ -306,7 +307,7 @@ end
 
     btb #(
         .AWIDTH(AWIDTH),
-        .ENTRIES(256)
+        .ENTRIES(BTB_ENTRIES)
     ) branch_target_buffer (
         .clk(clk),
         .rst(reset),
