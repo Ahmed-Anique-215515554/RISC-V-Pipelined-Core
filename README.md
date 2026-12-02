@@ -59,11 +59,11 @@ Open a terminal and execute the following:
 
 ### Complete Stage 4 verification
 
-Run `python3 verif/run_stage4_checks.py` to execute ten suites: PHT, bimodal and
+Run `python3 verif/run_stage4_checks.py` to execute eleven suites: PHT, bimodal and
 chooser components, BTB, gshare, forwarding, pipeline programs, reset, all supplied
-instruction benchmarks, the default tournament benchmarks and the negative case.
+instruction benchmarks, the default tournament benchmarks, the negative case and the ten competition programs.
 Use `python3 verif/run_stage4_checks.py --include-studies` to include both size
-sweeps as well, for twelve suites in total. The negative benchmark must demonstrate
+sweeps as well, for thirteen suites in total. The negative benchmark must demonstrate
 the expected slowdown; ordinary architectural checks remain mandatory.
 
 Each run creates a fresh folder below `../stage4-verification-results/`. It saves
@@ -86,7 +86,7 @@ The component tests can also be run directly with
 `python3 verif/run_direction_predictor_checks.py`. They verify both successful
 simulation completion and the testbench's pass marker.
 
-The GitHub workflow in `.github/workflows/stage4-verification.yml` runs all twelve
+The GitHub workflow in `.github/workflows/stage4-verification.yml` runs all thirteen
 suites on pull requests into `main`, pushes to `main`, and manual dispatch. It
 builds the fixed Verilator 5.050 release and uploads logs and JSON measurements
 on success or failure. References: [Verilator installation](https://verilator.org/guide/latest/install.html),
@@ -95,8 +95,8 @@ A local pass does not establish that the hosted workflow has run successfully;
 check its result in GitHub after pushing the workflow.
 
 These commands cover simulation correctness and synthetic performance. Crimson
-synthesis/latch checks, full-size technology mapping/timing, and competition
-benchmark evaluation remain separate checks.
+synthesis/latch checks and full-size technology mapping/timing remain separate checks. Competition benchmark results use the documented local
+measurement window; the DOMjudge Perf scoring formula is unconfirmed.
 
 ### Supplied pipeline regression programs
 
@@ -125,6 +125,43 @@ instructions, fill, stall bubbles, and flush bubbles account for every cycle.
 JSON results include the configuration, source fingerprints, counter checks,
 and measurements. These synthetic comparisons use 4 KiB simulated RAM and do
 not establish hardware clock speed, mapped area, or competition-suite results.
+
+### Supplied competition-program evaluation
+
+Run `python3 verif/run_competition_benchmarks.py --output competition-results.json`.
+The professor-provided [competition source archive](https://eclass.yorku.ca/mod/resource/view.php?id=4566921)
+(`full-bmarks.zip`) is preserved in
+`verif/tests/competition/`, with SHA-256 provenance for its seventy original
+files. The runner verifies the archive, ELF loadable bytes and supplied hex images
+before using the ten prebuilt binaries unchanged. Recompilation is unnecessary;
+the archive does not include the `pass_fail.h` header referenced by the C sources.
+
+Each program is compared in static NT, bimodal, gshare and native tournament
+modes with identical MX/WX/WM forwarding, predictors and the full 1 MiB simulated
+RAM. A sequential RV32I reference first passes the 38 supplied ISA self-checks,
+then produces a trace and expected state for each program. The testbench checks
+every retiring PC/instruction/register result, all final registers and the entire
+RAM, and requires the original program's return value `a0 == 1`.
+
+The measurement starts on the first active edge after reset and ends when the
+final return from `main` enters Writeback. It includes that return instruction
+and three fill cycles. The final return redirects to zero, but its younger flush
+bubbles occur after the measurement ends. Therefore `flush_cycles` includes one
+terminal redirect per program, while `flush_bubble_cycles` excludes its two
+out-of-window bubbles. Six hand-counted calibrations check this boundary, real
+NOP retirement, load stalls, WM forwarding and wrong-path return squashing.
+
+Conditional recoveries, JAL/JALR recoveries and load/store counts are separate.
+The runner verifies identical instruction/stall/call/return work between modes
+and checks that cycle differences equal twice the change in conditional
+recoveries. Aggregate CPI is summed cycles divided by summed instructions.
+**This is a documented local evaluation of the supplied programs; the email does
+not define the DOMjudge Perf formula or its start/stop convention.**
+
+`--test NAME` and `--mode MODE` select subsets (static NT is always included as
+the baseline). `--gshare-index-width`, `--history-bits` and `--btb-entries` allow
+controlled studies; defaults remain PHT256/H8/BTB256, bimodal256 and chooser64.
+The original synthetic positive, negative and size-study results stay separate.
 
 ### Negative branch-prediction benchmark
 

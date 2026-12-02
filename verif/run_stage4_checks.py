@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Run Stage 4 verification and preserve logs, measurements and source identity.
 
-Default: ten correctness/component/performance suites. --include-studies also
+Default: eleven correctness/component/performance suites. --include-studies also
 runs both size sweeps. --suite selects individual suites for focused checks.
-No synthesis or competition-suite validation is implied by this command.
+Synthesis and reproduction of the DOMjudge Perf score are separate checks.
 """
 import argparse
 from datetime import datetime, timezone
@@ -22,7 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 BASE_SUITES = ('pht', 'direction-components', 'btb', 'gshare', 'forwarding',
                'pipeline', 'reset', 'instructions', 'tournament-benchmarks',
-               'negative-benchmark')
+               'negative-benchmark', 'competition-benchmarks')
 STUDY_SUITES = ('gshare-size-study', 'btb-size-study')
 
 
@@ -39,6 +39,7 @@ def commands(output):
         'tournament-benchmarks': ['run_tournament_benchmarks.py', '--output', str(output/'tournament.json')],
         'negative-benchmark': ['run_negative_branch_benchmark.py', '--require-slowdown',
                                '--output', str(output/'negative.json')],
+        'competition-benchmarks': ['run_competition_benchmarks.py', '--output', str(output/'competition.json')],
         'gshare-size-study': ['run_predictor_size_sweep.py', '--output', str(output/'gshare-sizes.json')],
         'btb-size-study': ['run_btb_size_sweep.py', '--output', str(output/'btb-sizes.json')],
     }
@@ -140,7 +141,7 @@ def main():
         'selected_suite_count': len(selected),
         'suites': [{'name': name, 'status': 'not_run', 'command': suite_commands[name],
                     'log_file': f'{name}.log'} for name in selected],
-        'scope': 'Simulation verification only; synthesis and competition-suite checks are separate.',
+        'scope': 'Simulation verification, including supplied competition programs; synthesis and DOMjudge Perf scoring are separate.',
     }
     summary = output/'summary.json'
 

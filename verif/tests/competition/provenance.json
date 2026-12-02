@@ -1,0 +1,357 @@
+{
+  "source": "Professor-provided full-bmarks.zip",
+  "archive_sha256": "30ceb5f25efdc138b39276a945583ab91c593cc3556bf459e08a9f681c62248f",
+  "archive_members_preserved": 70,
+  "files": [
+    {
+      "path": "BubbleSort.bin",
+      "size": 616,
+      "sha256": "f27850cf8f4f04eec70ac00a712a9d9483305ec4874894bd0144829e33cc0edb"
+    },
+    {
+      "path": "BubbleSort.c",
+      "size": 3128,
+      "sha256": "0c14d0f292ae5a8bba7e8e3b237449560fe5516d3d48d10230f8066eedaff491"
+    },
+    {
+      "path": "BubbleSort.elf",
+      "size": 5388,
+      "sha256": "51e323f4240efd54a96b0cb7d318e6feed8a1271c917fc9705fa6733caf7f89e"
+    },
+    {
+      "path": "BubbleSort.objdmp",
+      "size": 8613,
+      "sha256": "f2010cc5f326adae07b78aebe73b9525ab2712ac1bc65c1996a12d113da8dbaf"
+    },
+    {
+      "path": "BubbleSort.raw",
+      "size": 1706,
+      "sha256": "5566a1b0d64bf5854f1412daf37897edb74b694da5de663be726756aa5672a40"
+    },
+    {
+      "path": "BubbleSort.s",
+      "size": 2802,
+      "sha256": "062da3432ffb590598ac9d34b6c99f36ed7da426d4ac4acfba3750ae99508d56"
+    },
+    {
+      "path": "BubbleSort.x",
+      "size": 1540,
+      "sha256": "41e813d8f792750ea49608735036173890902b0e3dbb55c8eec4dd9303ceff25"
+    },
+    {
+      "path": "CheckVowel.bin",
+      "size": 508,
+      "sha256": "8b961bae91c263f466e9aefa8dcabb546f27247827ce4c28dc2792e9ac4a8e7d"
+    },
+    {
+      "path": "CheckVowel.c",
+      "size": 879,
+      "sha256": "343d197fe1734c316b522490947fd6fb036f2d3361edc4fdc621366ef0abe899"
+    },
+    {
+      "path": "CheckVowel.elf",
+      "size": 5252,
+      "sha256": "190d39927fdee6b8ca857f8d52cb4ac9ed0ad276072630ca0b0453c78825cf3f"
+    },
+    {
+      "path": "CheckVowel.objdmp",
+      "size": 7117,
+      "sha256": "2e9a343e56fe613ce732e6b4a5876fd810b4864a4b9317dffdd036062b1f11a3"
+    },
+    {
+      "path": "CheckVowel.raw",
+      "size": 1407,
+      "sha256": "23d3453b228e3169e539c163b727c8fc1106eb01d3a7c74bf52ea870c18f1090"
+    },
+    {
+      "path": "CheckVowel.s",
+      "size": 2292,
+      "sha256": "3dd03eed1a319ba38758bd8b1b555d8099dee407ca949be9ea237c71f7091189"
+    },
+    {
+      "path": "CheckVowel.x",
+      "size": 1270,
+      "sha256": "24ca9d8733e8b8a3a6f660b611b86e1e46965d9989247ee09fd3549f57cdb049"
+    },
+    {
+      "path": "Fibonacci.bin",
+      "size": 232,
+      "sha256": "06d3ba6ca3597eeecb9ad240545664b5a7ece1c98107ed797a5b26b9b8e40914"
+    },
+    {
+      "path": "Fibonacci.c",
+      "size": 700,
+      "sha256": "3be562016c67cf79b8a9f3d85643dcef058fcd5ee30d93a531dd5d7b1535c3a2"
+    },
+    {
+      "path": "Fibonacci.elf",
+      "size": 4932,
+      "sha256": "81c1ad4e13d9bf203f498624dad536371e6c699f3a5d8a547e6036d2f1d463f7"
+    },
+    {
+      "path": "Fibonacci.objdmp",
+      "size": 3793,
+      "sha256": "060a8fb6ff959847b48c3887f2d659d56f52169235fb4df52a486ec339a3c7e4"
+    },
+    {
+      "path": "Fibonacci.raw",
+      "size": 650,
+      "sha256": "b22c4a67de5c421aa12eca4ddd38253abee3149f13da4e6e481ff6fd1ca980cb"
+    },
+    {
+      "path": "Fibonacci.s",
+      "size": 1216,
+      "sha256": "2491b0e69cb1af74c91371621271d67290ca5bb715b794cc6b08be39536ab969"
+    },
+    {
+      "path": "Fibonacci.x",
+      "size": 580,
+      "sha256": "14cdd86713ff26726557f024f9db9b174fbf30cdb082f7f7e9b18cbd53cf3808"
+    },
+    {
+      "path": "SimpleAdd.bin",
+      "size": 156,
+      "sha256": "a3c2fb0f2bc955f8a2b59eaf2d86855e6a9d0be2beec71fc1820bb6033c7dba8"
+    },
+    {
+      "path": "SimpleAdd.c",
+      "size": 355,
+      "sha256": "7f7db136e095b7a76f2c333e7b894aee67f58349b807aef0cfde17691a6ce612"
+    },
+    {
+      "path": "SimpleAdd.elf",
+      "size": 4836,
+      "sha256": "5ccfaec535feb73c98de1e208b3eff7df1b172176d27b4c3ec2ed320627705da"
+    },
+    {
+      "path": "SimpleAdd.objdmp",
+      "size": 2876,
+      "sha256": "5d9700b2068298c1915cd1d7fa1b1b25512fa8d2cf059d42ad900a97a7d6343b"
+    },
+    {
+      "path": "SimpleAdd.raw",
+      "size": 439,
+      "sha256": "172f1c5e3f547194f2b774842c7354e0726ff0868d437774ce1bf398abd0aed0"
+    },
+    {
+      "path": "SimpleAdd.s",
+      "size": 882,
+      "sha256": "4542f7b25e5eb475cbdd545a23240c18777ff4b884c0a28fee9c88399ebe13cf"
+    },
+    {
+      "path": "SimpleAdd.x",
+      "size": 390,
+      "sha256": "464726a1c5b0b388dc591a99c5f47a4a132021a6ed54ec6b2cabc94541ef5abe"
+    },
+    {
+      "path": "SimpleIf.bin",
+      "size": 204,
+      "sha256": "2771794b6fe35121b0ad99336fc5909783dc0ad56654d0a2d668bb956181b7b1"
+    },
+    {
+      "path": "SimpleIf.c",
+      "size": 671,
+      "sha256": "b03770cbb087b4848b3197be2fb06b6a4e48c9607e16daebf363d673556c5a77"
+    },
+    {
+      "path": "SimpleIf.elf",
+      "size": 4884,
+      "sha256": "5e79dbbdda4216e174e6dae6e3bd1c5bf26747ae30e512759cded9c287a181be"
+    },
+    {
+      "path": "SimpleIf.objdmp",
+      "size": 3436,
+      "sha256": "8a9f9f3a6da79ca1dc718eedbed074cc4741a55a2c1b32cc3ab3c900157f0dce"
+    },
+    {
+      "path": "SimpleIf.raw",
+      "size": 571,
+      "sha256": "e1cb24a4c44b05ac08aa0d6083d46b1a646efc981109f2649d599241c259c567"
+    },
+    {
+      "path": "SimpleIf.s",
+      "size": 1060,
+      "sha256": "f838b82736ae1c1f4f130285cd6670dd1c88ee8bbc655564afc31f33150cfae9"
+    },
+    {
+      "path": "SimpleIf.x",
+      "size": 510,
+      "sha256": "831ccee9cad13f8647d16f2702e0c0ba787e301920f592244625cb03282b54d0"
+    },
+    {
+      "path": "SumArray.bin",
+      "size": 248,
+      "sha256": "a92c8e8421959f602b1ac551d1df6ff638fd38fe578a46ce8f4d962e770b0a95"
+    },
+    {
+      "path": "SumArray.c",
+      "size": 724,
+      "sha256": "e657b86b01d8ef7879aa88b040838aae0d32188177c0cc46a06ac3ff28113752"
+    },
+    {
+      "path": "SumArray.elf",
+      "size": 4928,
+      "sha256": "bcfceaf1ffad9b1c972647b59adc32ebf8b45abd62d85c0ce252cf4038ec060f"
+    },
+    {
+      "path": "SumArray.objdmp",
+      "size": 3970,
+      "sha256": "fda08efb046a724dae2ccec0855b657598c351d7baf62306ca43366a76105b11"
+    },
+    {
+      "path": "SumArray.raw",
+      "size": 694,
+      "sha256": "0fa8deaf758d2ed9e78a178198573cef9893b50566ba9522fe222de91882791c"
+    },
+    {
+      "path": "SumArray.s",
+      "size": 1254,
+      "sha256": "7e3f1b3a678a02e04d35ae79e2a86069d415bc4a42c84ff6e4f0d124fc75d0ff"
+    },
+    {
+      "path": "SumArray.x",
+      "size": 620,
+      "sha256": "cf82916c137bd7001e62d14501f5bb9a7891f5b5dfa1b149702a53e722932a85"
+    },
+    {
+      "path": "Swap.bin",
+      "size": 264,
+      "sha256": "5c25b2d40875ab5f102a4b78c0ad1f780c43280998114c0b9c0d26de0a9b694f"
+    },
+    {
+      "path": "Swap.c",
+      "size": 824,
+      "sha256": "afc7120895fc854e902fe94d2dfa165cc97e09990e929a29df0758c6582d4ba4"
+    },
+    {
+      "path": "Swap.elf",
+      "size": 4960,
+      "sha256": "1be70ed29fbdfeef1c087ffdc3faea04fb067dd708daabf1a7e62c281e5f8943"
+    },
+    {
+      "path": "Swap.objdmp",
+      "size": 4083,
+      "sha256": "9c199a6294662e24b7dfcdb53228047a8f95afd6507874cf9f699641f08a5b65"
+    },
+    {
+      "path": "Swap.raw",
+      "size": 738,
+      "sha256": "3261ad3ea48b73f2cc86b61ba4e1989f49867dcb12c7253198eab7df0514321c"
+    },
+    {
+      "path": "Swap.s",
+      "size": 1321,
+      "sha256": "46c05190845e6e64b55dea7be79c1e232cb558c3f791b9ccc473a4d4f50738f9"
+    },
+    {
+      "path": "Swap.x",
+      "size": 660,
+      "sha256": "5c18e2af9d42b7e6b49b761594674b2a92f07edd413a9c5d6c27273911c006a6"
+    },
+    {
+      "path": "SwapShift.bin",
+      "size": 288,
+      "sha256": "7594eb306484328cbd5d991654a1361f43d4d11f605917abb4baf9de0e2b8081"
+    },
+    {
+      "path": "SwapShift.c",
+      "size": 1067,
+      "sha256": "4d7312ec42a2d2dfd019b7231711f41ad7384da9f1bd0ee6b17b824534aee67c"
+    },
+    {
+      "path": "SwapShift.elf",
+      "size": 4988,
+      "sha256": "0d3a25f668059d35ed6e4929f7484c8f09c1a8af1ff1579d250b3aca4ccfdb42"
+    },
+    {
+      "path": "SwapShift.objdmp",
+      "size": 4354,
+      "sha256": "ce7a7bc0f1ab154c0c27f3ca58ecf2d1f73e2a048999474590b2fbab0dff554a"
+    },
+    {
+      "path": "SwapShift.raw",
+      "size": 800,
+      "sha256": "d31866edce004f470b91ebd4d10cb4d1ca262ad175004541a5c1a7eed5343aec"
+    },
+    {
+      "path": "SwapShift.s",
+      "size": 1412,
+      "sha256": "df632b5ecad95713bff6eabfbe24f533b39c1f78ee4f18f5790e7dcd0e9ebff4"
+    },
+    {
+      "path": "SwapShift.x",
+      "size": 720,
+      "sha256": "8909e2ceabb831a077ddc52ef22478f365f837ed187183dc37ddd9361e7c0e25"
+    },
+    {
+      "path": "fact-short.bin",
+      "size": 304,
+      "sha256": "22a7c94c355d0aa1eac3099fd42f6ba036c8456541b73ee3d021535d3a6a2af6"
+    },
+    {
+      "path": "fact-short.c",
+      "size": 931,
+      "sha256": "193db8c51a1f88da8e6f485ccadd9a9cef62c20d181b5d2f7cb33308eb58ea63"
+    },
+    {
+      "path": "fact-short.elf",
+      "size": 5012,
+      "sha256": "d193c8ab2c4a6dd518e8930b1e63f67bece626add64ab5b262b9ddb5dd6e6735"
+    },
+    {
+      "path": "fact-short.objdmp",
+      "size": 4674,
+      "sha256": "e12a75738a4952acd4d1a96c844bb84f308ce0d3f0b8a54ea367b670436bea6a"
+    },
+    {
+      "path": "fact-short.raw",
+      "size": 844,
+      "sha256": "23c68b68c63ff5f8142f7ca538a8dbbead2e1a2c22d39cf0a8cc67f6ea6bf8e1"
+    },
+    {
+      "path": "fact-short.s",
+      "size": 1557,
+      "sha256": "20929822f48b3458f9188076fbed6335b7d24323b3190b5f4fa5d0dfed80a126"
+    },
+    {
+      "path": "fact-short.x",
+      "size": 760,
+      "sha256": "b0decb93c7bd8425de868402531c1afd294cc965eaa3f7e8c324fff0c5d64521"
+    },
+    {
+      "path": "gcd.bin",
+      "size": 204,
+      "sha256": "a7e71a81588ced626c7839221f15af97556bc94a0a121fb455eb4d289ec366ed"
+    },
+    {
+      "path": "gcd.c",
+      "size": 719,
+      "sha256": "b8601bc8d83cfe73d055f27182cd6a041017bd1ad4fe413c04e4ec6a24df7a64"
+    },
+    {
+      "path": "gcd.elf",
+      "size": 4836,
+      "sha256": "d9ba134f648d1f5278db9eeaf247e6104d0f6794c4deb063ac6e9e7dfdd09938"
+    },
+    {
+      "path": "gcd.objdmp",
+      "size": 3420,
+      "sha256": "78b2718e8286349af4ecd7cc4d8c855a2d5a2e54a2e35633897769c31f46d9dc"
+    },
+    {
+      "path": "gcd.raw",
+      "size": 571,
+      "sha256": "20a94f4214569b0982e0f34bec138639ef11cf699bdc02b7f201ac5a6c9d9bea"
+    },
+    {
+      "path": "gcd.s",
+      "size": 964,
+      "sha256": "92a7f41e0eccf24df825fbc6ef845ac5ad22230e4187d67ae1047912bbdef29d"
+    },
+    {
+      "path": "gcd.x",
+      "size": 510,
+      "sha256": "5aa22cc8db33728a67dc95b1a2c1e329f7d32c9a33361732dd36acd9c86a4949"
+    }
+  ]
+}
