@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run Stage 4 verification and preserve logs, measurements and source identity.
 
-Default: eleven correctness/component/performance suites. --include-studies also
+Default: twelve correctness/component/performance suites. --include-studies also
 runs both size sweeps. --suite selects individual suites for focused checks.
 Synthesis and reproduction of the DOMjudge Perf score are separate checks.
 """
@@ -20,7 +20,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_SUITES = ('pht', 'direction-components', 'btb', 'gshare', 'forwarding',
+BASE_SUITES = ('pht', 'direction-components', 'lh6', 'btb', 'gshare', 'forwarding',
                'pipeline', 'reset', 'instructions', 'tournament-benchmarks',
                'negative-benchmark', 'competition-benchmarks')
 STUDY_SUITES = ('gshare-size-study', 'btb-size-study')
@@ -30,6 +30,7 @@ def commands(output):
     scripts = {
         'pht': ['run_pht_checks.py'],
         'direction-components': ['run_direction_predictor_checks.py'],
+        'lh6': ['lh6-checks/run_checks.py'],
         'btb': ['run_btb_checks.py'],
         'gshare': ['run_gshare_checks.py'],
         'forwarding': ['run_forwarding_checks.py'],
@@ -58,6 +59,8 @@ def source_identity():
     paths.update(path for path in (ROOT/'verif').iterdir()
                  if path.is_file() and path.suffix in ('.py', '.sv', '.json'))
     paths.update(path for path in (ROOT/'verif/tests').rglob('*') if path.is_file())
+    paths.update(path for path in (ROOT/'verif/lh6-checks').rglob('*')
+                 if path.is_file() and path.suffix in ('.py', '.sv', '.json', '.x'))
     workflow = ROOT/'.github/workflows/stage4-verification.yml'
     if workflow.exists():
         paths.add(workflow)

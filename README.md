@@ -59,11 +59,11 @@ Open a terminal and execute the following:
 
 ### Complete Stage 4 verification
 
-Run `python3 verif/run_stage4_checks.py` to execute eleven suites: PHT, bimodal and
-chooser components, BTB, gshare, forwarding, pipeline programs, reset, all supplied
+Run `python3 verif/run_stage4_checks.py` to execute twelve suites: PHT, bimodal and
+chooser components, LH6 ALU/core checks, BTB, gshare, forwarding, pipeline programs, reset, all supplied
 instruction benchmarks, the default tournament benchmarks, the negative case and the ten competition programs.
 Use `python3 verif/run_stage4_checks.py --include-studies` to include both size
-sweeps as well, for thirteen suites in total. The negative benchmark must demonstrate
+sweeps as well, for fourteen suites in total. The negative benchmark must demonstrate
 the expected slowdown; ordinary architectural checks remain mandatory.
 
 Each run creates a fresh folder below `../stage4-verification-results/`. It saves
@@ -86,7 +86,7 @@ The component tests can also be run directly with
 `python3 verif/run_direction_predictor_checks.py`. They verify both successful
 simulation completion and the testbench's pass marker.
 
-The GitHub workflow in `.github/workflows/stage4-verification.yml` runs all thirteen
+The GitHub workflow in `.github/workflows/stage4-verification.yml` runs all fourteen
 suites on pull requests into `main`, pushes to `main`, and manual dispatch. It
 builds the fixed Verilator 5.050 release and uploads logs and JSON measurements
 on success or failure. References: [Verilator installation](https://verilator.org/guide/latest/install.html),
@@ -97,6 +97,14 @@ check its result in GitHub after pushing the workflow.
 These commands cover simulation correctness and synthetic performance. Crimson
 synthesis/latch checks and full-size technology mapping/timing remain separate checks. Competition benchmark results use the documented local
 measurement window; the DOMjudge Perf scoring formula is unconfirmed.
+
+### LH6 focused regression checks
+
+Run `python3 verif/lh6-checks/run_checks.py` for 46 ALU cases and the original
+35 directed programs. These checks use the integrated ALU's separate branch
+comparison ports and wait for valid ECALL completion in Writeback. The historical
+single-cycle installer in that directory is separate from the runner. The `lh6`
+suite is included in the complete Stage 4 command and GitHub workflow.
 
 ### Supplied pipeline regression programs
 

@@ -1,18 +1,20 @@
 `include "constants.svh"
 module alu_tb;
     timeunit 1ns; timeprecision 1ps;
-    logic [31:0] a, b, result;
+    logic [31:0] a, b, branch_a, branch_b, result;
     logic [6:0] opcode;
     logic [2:0] f3;
     logic [3:0] op;
     logic taken;
     int checks=0, errors=0;
     alu dut(.pc_i(32'h01000000), .rs1_i(a), .rs2_i(b),
+        .br_rs1_i(branch_a), .br_rs2_i(branch_b),
         .funct3_i(f3), .funct7_i(7'd0), .opcode_i(opcode),
         .imm_i(32'd12), .alusel_i(op), .res_o(result), .brtaken_o(taken));
     task automatic arithmetic(input logic [3:0] operation,
         input logic [31:0] x,y,expected);
-        opcode=`R_TYPE; f3=0; op=operation; a=x; b=y; #1;
+        opcode=`R_TYPE; f3=0; op=operation; a=x; b=y;
+        branch_a=0; branch_b=0; #1;
         checks++;
         if(result !== expected || taken !== 0) begin
             errors++; $display("FAIL ALU op=%h a=%h b=%h expected=%h actual=%h",op,a,b,expected,result);
@@ -20,10 +22,13 @@ module alu_tb;
     endtask
     task automatic branch(input logic [2:0] fn,
         input logic [31:0] x,y, input logic expected);
-        opcode=`B_TYPE; f3=fn; op=`ALU_ADD; a=x; b=y; #1;
+        // Branch comparison uses register values, while the ALU computes PC+offset.
+        opcode=`B_TYPE; f3=fn; op=`ALU_ADD;
+        a=32'h01000000; b=12; branch_a=x; branch_b=y; #1;
         checks++;
-        if(taken !== expected) begin
-            errors++; $display("FAIL branch f3=%h a=%h b=%h",f3,a,b);
+        if(taken !== expected || result !== 32'h0100000c) begin
+            errors++; $display("FAIL branch f3=%h a=%h b=%h expected=%b actual=%b target=%h",
+                             f3,branch_a,branch_b,expected,taken,result);
         end
     endtask
     initial begin
@@ -61,11 +66,18 @@ module alu_tb;
         branch(`F3_BGEU,32'hffffffff,0,1); branch(`F3_BGEU,0,32'hffffffff,0);
         branch(`F3_BGEU,5,5,1);
         branch(3'b010,5,5,0); branch(3'b011,5,5,0);
-        opcode=`J_TYPE; #1; checks++; if(taken !== 1) errors++;
-        opcode=`I_TYPE_JALR; #1; checks++; if(taken !== 1) errors++;
+        // brtaken_o now means conditional-branch direction. rv_core separately
+        // recognizes JAL/JALR and masks the JALR target's low bit.
+        a=32'h01000000; b=12; op=`ALU_ADD;
+        opcode=`J_TYPE; #1; checks++;
+        if(taken !== 0 || result !== 32'h0100000c) errors++;
+        a=32'h01000100; b=13;
+        opcode=`I_TYPE_JALR; #1; checks++;
+        if(taken !== 0 || result !== 32'h0100010d) errors++;
         opcode=`I_TYPE; #1; checks++; if(taken !== 0) errors++;
         $display("ALU: %0d checks, %0d failures",checks,errors);
-        if(errors) $fatal(1,"ALU failures");
+        if(errors != 0) $fatal(1,"ALU failures");
+        $display("LH6 ALU CHECKS PASS");
         $finish;
     end
 endmodule
