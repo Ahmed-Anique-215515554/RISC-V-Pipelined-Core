@@ -29,7 +29,8 @@ module bimodal #(
     localparam logic [1:0] STRONGLY_NOT_TAKEN = 2'b00;
     localparam logic [1:0] WEAKLY_NOT_TAKEN   = 2'b01;
     localparam logic [1:0] WEAKLY_TAKEN       = 2'b10;
-    localparam logic [1:0] STRONGLY_TAKEN     = 2'b11;
+    localparam logic [1:0] STRONGLY_TAKEN     = 2'b11; 
+    
 
     // One 2-bit prediction counter per table entry.
     logic [1:0] counters [0:ENTRIES-1];
