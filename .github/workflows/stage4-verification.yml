@@ -1,0 +1,51 @@
+name: Stage 4 verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage4-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Verilator build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf bison build-essential flex git help2man libfl-dev python3 zlib1g-dev
+
+      - name: Build Verilator 5.050
+        run: |
+          git clone --depth 1 --branch v5.050 https://github.com/verilator/verilator.git "$RUNNER_TEMP/verilator"
+          cd "$RUNNER_TEMP/verilator"
+          autoconf
+          ./configure --prefix="$RUNNER_TEMP/verilator-install"
+          make -j 2
+          make install
+          echo "$RUNNER_TEMP/verilator-install/bin" >> "$GITHUB_PATH"
+
+      - name: Run complete Stage 4 simulation checks
+        run: python3 verif/run_stage4_checks.py --include-studies --output-dir stage4-verification-results
+
+      - name: Preserve verification logs and measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stage4-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: stage4-verification-results/
+          if-no-files-found: warn
+          retention-days: 14
