@@ -1,64 +1,44 @@
-# LH6 diagnosis and focused regression checks
+# LH6 focused ALU and pipeline regression checks
 
-Based on the uploaded `rv32-main-check.zip` from main commit 2b06548.
+Run from the repository root:
 
-## Findings
+```sh
+python3 verif/lh6-checks/run_checks.py
+```
 
-The uploaded execute.sv passes all 46 standalone ALU checks. Keep its existing
-jump behavior: brtaken_o is true for JAL/JALR because rv_core uses that output to
-redirect fetch. Jump targets and JALR bit-zero masking already happen in rv_core.
+The runner resolves the project from its own location by default. An explicit
+`--project PATH` can select another checkout with the same interface. It requires
+Python 3, Verilator, make and a C++ compiler, and keeps its build/simulation logs
+in the temporary directory printed at startup. Compilation warnings are fatal;
+both a zero process exit and a completion marker are required for a pass.
 
-Four integration issues were reproduced:
+## Compatibility with the integrated pipeline
 
-1. control.sv selects an immediate as the second branch operand, so the comparator
-   sees rs1 versus the branch offset instead of rs1 versus rs2.
-2. rv_core.sv feeds that same mux output to store data, storing the offset instead
-   of the register value.
-3. control.sv recognizes SRA only for R-type instructions; SRAI becomes SRLI.
-4. rv_core.sv feeds PC + immediate into fetch even when no branch is taken. Fetch
-   adds 4 itself on that path, producing PC + immediate + 4 instead of PC + 4.
+The current ALU has separate `br_rs1_i` and `br_rs2_i` comparison inputs. The
+standalone test drives these with the register operands while driving the normal
+ALU inputs with PC and offset for branch-target calculation. This verifies that
+comparison data and target arithmetic are independent.
 
-Changes are limited to control.sv and rv_core.sv. See changes.diff.
+`brtaken_o` reports conditional-branch direction. JAL and JALR are recognized
+separately by the core's next-PC/recovery logic. The standalone jump checks
+therefore expect `brtaken_o == 0` and check the ALU target calculation. The full
+core programs retain checks of the architectural JAL/JALR link and target,
+including JALR low-bit masking.
 
-## Results
+The core test waits for an accepted, valid ECALL to reach Writeback before
+checking x10. Stalls hold acceptance; flushes squash wrong-path ECALLs. Seeing an
+ECALL in Fetch is too early to check the preceding instruction's register result.
 
-- Uploaded execute.sv: 46/46 unit checks passed.
-- Uploaded core: 14/35 focused programs passed.
-- With the four corrections: 35/35 focused programs passed.
-- Program tests cover six branch conditions with five operand pairs each, SRAI,
-  SRLI, a store/load round trip with a nonzero offset, JAL link/target, and JALR
-  link/odd-target masking.
+Coverage remains 46 standalone ALU cases and the original 35 core programs: six
+branch conditions, signed and unsigned operands, immediate shifts, store/load,
+JAL and JALR. Program images and expected values are unchanged. Simulation RAM is
+4 KiB; these focused programs do not use the stack.
 
-These are directed regression checks, not full RV32I compliance, complete course
-benchmarks, or synthesis verification. The core still has the pre-existing
-incomplete immediate-generator case/latch warning. The runner uses -Wno-fatal
-so existing warnings remain visible in its build logs without blocking these
-focused simulations. No source warnings were suppressed or changed by the fixes.
-The tests use 4 KiB of simulation RAM; the stack is not used.
+## Historical diagnosis files
 
-## Apply on Mac
-
-Save local experiments before switching to a new branch from the latest main.
-From the project root:
-
-    git stash push -m "Save local control experiment before LH6 diagnosis" -- code/control.sv
-    git fetch origin
-    git switch -c mahdiar-lh6-fix origin/main
-
-Extract this ZIP; if the folder is in Downloads:
-
-    python3 ~/Downloads/lh6-checks/apply_fixes.py --project .
-    python3 ~/Downloads/lh6-checks/run_checks.py --project .
-
-The installer validates BOTH files against the inspected contents before writing
-anything, accepts already-applied fixes, and preserves existing line endings.
-If files differ, it stops: review the newer code instead of bypassing the check.
-The runner requires Python 3, Verilator, make, and a C++ compiler. It leaves logs
-and compiled binaries in a newly created temporary directory printed at startup.
-
-For tests to be tracked later, copy this folder into verif/lh6-checks and run:
-
-    python3 verif/lh6-checks/run_checks.py --project .
-
-Inspect git diff before committing. The scripts do not commit, push, merge,
-restore a stash, or alter execute.sv.
+`changes.diff`, `fixes.json` and `apply_fixes.py` describe an earlier single-cycle
+snapshot from commit `2b06548`. That diagnosis covered branch operand selection,
+store data, SRAI decoding and sequential-PC integration. Its guarded installer
+is retained as historical evidence and is never invoked by the current runner.
+The current pipelined hardware already incorporates subsequent integration and
+forwarding work; these regression updates change test code only.
