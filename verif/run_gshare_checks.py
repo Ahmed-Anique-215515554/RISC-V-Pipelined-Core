@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Gshare reference-model checks and directed full-core prediction regressions."""
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
@@ -30,15 +31,14 @@ def build(tmp, top, sources, width=None, history_width=None):
     return directory / ('V' + top)
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--case', action='append', help='Run only the named pipeline case. Repeat for multiple cases.')
+    parser.add_argument('--trace', action='store_true', help='Print the cycle trace for the selected pipeline cases.')
+    args = parser.parse_args()
+    if args.trace and not args.case:
+        parser.error('--trace requires at least one --case')
     with tempfile.TemporaryDirectory(prefix='gshare-checks-') as directory:
         tmp = Path(directory)
-        for width, history_width in ((6, 6), (8, 8), (6, 1), (6, 4),
-                                     (7, 4), (8, 1), (8, 2), (8, 4)):
-            binary = build(tmp, 'gshare_tb', [ROOT/'verif/gshare_tb.sv',
-                           ROOT/'code/gshare.sv', ROOT/'code/pht.sv'], width, history_width)
-            print(run([str(binary)]).stdout.strip())
-        binary = build(tmp, 'gshare_pipeline_tb', [ROOT/'verif/gshare_pipeline_tb.sv',
-                       *sorted((ROOT/'code').glob('*.sv'))])
         def bne(a, b, offset):
             return beq(a, b, offset) | (1 << 12)
         # name, program, registers, conditional-branch training count,
@@ -74,6 +74,19 @@ def main():
               jal(0,-28), addi(7,0,9)],
              {6:7,7:9,8:77},4,1,1,0),
         ]
+        if args.case:
+            unknown = set(args.case) - {case[0] for case in cases}
+            if unknown:
+                parser.error('unknown case: ' + ', '.join(sorted(unknown)))
+            cases = [case for case in cases if case[0] in args.case]
+        else:
+            for width, history_width in ((6, 6), (8, 8), (6, 1), (6, 4),
+                                         (7, 4), (8, 1), (8, 2), (8, 4)):
+                binary = build(tmp, 'gshare_tb', [ROOT/'verif/gshare_tb.sv',
+                               ROOT/'code/gshare.sv', ROOT/'code/pht.sv'], width, history_width)
+                print(run([str(binary)]).stdout.strip())
+        binary = build(tmp, 'gshare_pipeline_tb', [ROOT/'verif/gshare_pipeline_tb.sv',
+                       *sorted((ROOT/'code').glob('*.sv'))])
         for name, program, changes, trains, nt, correct, stalls in cases:
             words = [NOP] * 1000
             words[:len(program)] = program
@@ -87,7 +100,13 @@ def main():
             registers.write_text(''.join(f'{x:08x}\n' for x in expected))
             result = run([str(binary), f'+MEM_PATH={image}', f'+EXPECTED={registers}',
                           f'+TRAINS={trains}', f'+NT_RECOVERY={nt}',
-                          f'+CORRECT_TAKEN={correct}', f'+STALLS={stalls}'])
+                          f'+CORRECT_TAKEN={correct}', f'+STALLS={stalls}',
+                          *(['+TRACE_PIPELINE'] if args.trace else [])])
+            if args.trace:
+                print(f'\nCASE {name}')
+                for line in result.stdout.splitlines():
+                    if line.startswith('TRACE '):
+                        print(line.removeprefix('TRACE '))
             print(name + ': ' + next(line for line in result.stdout.splitlines()
                                     if line.startswith('PASS')))
         print(f'{len(cases)} gshare pipeline cases passed')

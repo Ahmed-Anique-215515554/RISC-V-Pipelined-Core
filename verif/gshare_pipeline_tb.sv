@@ -6,6 +6,8 @@ module gshare_pipeline_tb;
     string expected_path;
     int trains = 0, nt_recoveries = 0, correct_taken = 0, stalls = 0;
     int expected_trains, require_nt_recovery, require_correct_taken, expected_stalls;
+    int cycle = 0;
+    bit trace_pipeline;
     rv_core dut (.clk(clk), .reset(reset), .busy(busy));
     always #5 clk = ~clk;
 
@@ -30,6 +32,15 @@ module gshare_pipeline_tb;
         hold_pc = dut.pc;
         target = dut.actual_next_pc;
         if (!was_reset) begin
+            cycle++;
+            if (trace_pipeline && dut.f_insn[6:0] == 7'h63 && !was_stall && !was_flush)
+                $display("TRACE %2d FETCH   pc=%08h history=%02h index=%02h btb_hit=%0b steer_taken=%0b predicted_next=%08h",
+                         cycle, hold_pc, history_before, lookup_index, dut.btb_hit,
+                         dut.tournament_branch_predicted, predicted_pc);
+            if (trace_pipeline && train)
+                $display("TRACE %2d EXECUTE pc=%08h saved_index=%02h actual_taken=%0b saved_next=%08h actual_next=%08h flush=%0b",
+                         cycle, dut.idex_pc, train_index, taken,
+                         dut.idex_predicted_next_pc, target, was_flush);
             if (lookup_index !== (dut.pc[9:2] ^ history_before))
                 $fatal(1, "Fetch index mismatch");
             if (was_stall) stalls++;
@@ -51,6 +62,9 @@ module gshare_pipeline_tb;
                 if (dut.pc !== target || dut.ifid_prediction_index !== 0 ||
                     dut.idex_prediction_index !== 0 || dut.ifid_insn !== 32'h13)
                     $fatal(1, "Recovery did not clear metadata/redirect");
+                if (trace_pipeline)
+                    $display("TRACE %2d AFTER   fetch_pc=%08h decode_valid=%0b execute_valid=%0b",
+                             cycle, dut.pc, dut.ifid_valid, dut.idex_valid);
             end
             else if (was_stall) begin
                 if (dut.pc !== hold_pc || dut.ifid_prediction_index !== decode_index ||
@@ -66,6 +80,7 @@ module gshare_pipeline_tb;
     end
 
     initial begin
+        trace_pipeline = $test$plusargs("TRACE_PIPELINE");
         if (!$value$plusargs("EXPECTED=%s", expected_path) ||
             !$value$plusargs("TRAINS=%d", expected_trains) ||
             !$value$plusargs("NT_RECOVERY=%d", require_nt_recovery) ||
