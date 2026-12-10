@@ -13,9 +13,9 @@
 module rv_core #(
   parameter int AWIDTH = 32,
   parameter int DWIDTH = 32,
-  parameter int GSHARE_INDEX_WIDTH = 4,//8
+  parameter int GSHARE_INDEX_WIDTH = 8,//8
   parameter int GSHARE_HISTORY_WIDTH = GSHARE_INDEX_WIDTH,
-  parameter int BTB_ENTRIES = 8//256
+  parameter int BTB_ENTRIES = 256//256
 )(
   input logic clk,
   input logic reset,
@@ -290,7 +290,7 @@ end
     // Bimodal direction predictor.
     bimodal #(
         .AWIDTH(AWIDTH),
-        .ENTRIES(8)//256
+        .ENTRIES(256)//256
     ) bimodal_predictor (
         .clk(clk),
         .rst(reset),
